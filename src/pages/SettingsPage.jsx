@@ -4,6 +4,7 @@ import { useToast } from '../lib/ToastContext';
 import { api }      from '../lib/api';
 import ThemePicker   from '../components/ui/ThemePicker';
 import BillingPage   from './BillingPage';
+import OnlinePaymentsCard from '../components/OnlinePaymentsCard';
 
 const TABS = [
   { id:'appearance',   icon:'palette',     label:'Appearance'    },
@@ -750,6 +751,7 @@ function IntegrationsSettings() {
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
+      <OnlinePaymentsCard />
       <div style={{ border:'0.5px solid var(--color-border-tertiary)', borderRadius:10, padding:'16px 18px' }}>
         <div style={{ display:'flex', alignItems:'center', gap:12 }}>
           <div style={{ width:40, height:40, borderRadius:8, background:'#2CA01C', display:'flex', alignItems:'center', justifyContent:'center', color:'#fff', fontWeight:700, fontSize:18, flexShrink:0 }}>qb</div>

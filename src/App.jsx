@@ -248,6 +248,19 @@ export default function App() {
     }
   }, [user]);
 
+  // Returning from connecting online payments with Stripe (/?payments=return|retry)
+  // → land on Settings → Integrations, where the card shows the new status.
+  useEffect(() => {
+    if (!user) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('payments')) {
+      window.history.replaceState({}, '', window.location.pathname);
+      try { localStorage.setItem('mtl_settings_tab', 'integrations'); } catch {}
+      setActiveNav('settings');
+      setView({ type:'list' });
+    }
+  }, [user]);
+
   // After Stripe redirects back from an INVOICE payment (/?paid=true&session_id=...)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

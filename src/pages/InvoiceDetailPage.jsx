@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import StatusBadge from '../components/ui/StatusBadge';
 import { Spinner } from '../components/ui/LoadingSpinner';
 import { useAuth } from '../lib/AuthContext';
@@ -15,6 +15,17 @@ export default function InvoiceDetailPage({ invoice, onBack, onEdit, onRefresh }
   const [payBusy, setPayBusy]     = useState(false);
   const [payErr, setPayErr]       = useState('');
   const [statusOverride, setStatusOverride] = useState(null);
+
+  // Online payments: only offered when this company has connected its own Stripe account.
+  const [payOnline, setPayOnline] = useState(false);
+  useEffect(() => {
+    let live = true;
+    if (!org?.id) return;
+    fetch(`${import.meta.env.VITE_API_URL}/orgs/${org.id}/payments/status`, { headers: { Authorization: `Bearer ${localStorage.getItem('accessToken') ?? ''}` } })
+      .then(r => r.json()).then(j => { if (live) setPayOnline(!!(j?.data?.available && j.data.ready)); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [org?.id]);
 
   if (!invoice) return null;
 
@@ -95,17 +106,21 @@ export default function InvoiceDetailPage({ invoice, onBack, onEdit, onRefresh }
     finally { setPayBusy(false); }
   }
 
-  async function handlePayNow() {
+  // Copies this invoice's pay link, to paste into a text or email. The customer pays
+  // by card on a Stripe page and the money goes to this company's own Stripe account.
+  async function handleCopyPayLink() {
+    setMsg(null);
     try {
-      const r = await fetch(`${import.meta.env.VITE_API_URL}/orgs/${org.id}/stripe/invoices/${invoice.id}/payment-link`, {
+      const r = await fetch(`${import.meta.env.VITE_API_URL}/orgs/${org.id}/payments/invoices/${invoice.id}/link`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${localStorage.getItem('accessToken') ?? ''}` }
       });
       const j = await r.json().catch(() => ({}));
-      const url = j?.data?.url || j?.url;
-      if (j.success && url) window.open(url, '_blank');
-      else alert(j.message || 'Could not generate a payment link.');
-    } catch(e) { alert('Error generating payment link'); }
+      const url = j?.data?.url;
+      if (!r.ok || !url) { setMsg({ type: 'error', text: j.message || 'Could not make a pay link for this invoice.' }); return; }
+      try { await navigator.clipboard.writeText(url); setMsg({ type: 'success', text: 'Pay link copied. Paste it into a message to your customer.' }); }
+      catch { window.prompt('Copy this pay link and send it to your customer:', url); }
+    } catch { setMsg({ type: 'error', text: 'Network error. Please try again.' }); }
   }
 function downloadPDF() {
     import('../lib/generateInvoicePdf').then(({ generateInvoicePdf }) => {
@@ -132,10 +147,11 @@ function downloadPDF() {
               <i className="ti ti-cash" /> Record payment
             </button>
           )}
-          {/* "Payment link" button hidden on purpose (Nov 2026). It opened a card-payment page
-              on MountainTop Ledger's own Stripe account, so a customer's payment would have
-              gone to MTL and not to the business that sent the invoice. Bring it back only
-              once payments are routed to each business's own account. handlePayNow is kept. */}
+          {canPay && payOnline && status !== 'draft' && (
+            <button className="btn-secondary" onClick={handleCopyPayLink}>
+              <i className="ti ti-link" /> Copy pay link
+            </button>
+          )}
           <button className="btn-secondary" onClick={() => onEdit?.(invoice)}>
             <i className="ti ti-edit" /> Edit
           </button>
