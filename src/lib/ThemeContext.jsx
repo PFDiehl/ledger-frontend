@@ -1,92 +1,50 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { useAuth } from './AuthContext';
 
-// ── Theme definitions ─────────────────────────────────────────────────────────
-// Curated set: the three brand finalists (Teal, Dark Teal, Navy) plus two saved
-// favorites (Slate — great at night — and Evergreen). Dark Teal is the default and
-// matches the marketing site / app brand (deep teal #0A5E66 + gold #F2C14E).
+// ── Theme definitions ──────────────────────────────────────────────────────
+// The four standard themes, shared with the phone app: Harbor (the default),
+// Midnight, Evergreen and Slate. A saved choice that is no longer on this list
+// (the retired Teal / Dark Teal) falls back to Harbor.
 
 export const THEMES = {
-  teal: {
-    id:          'teal',
-    name:        'Teal',
-    description: 'Bright teal & gold — fresh and clean',
-    preview:     ['#0E7C86', '#17A2B0', '#E4F3F4', '#F2C14E'],
+  harbor: {
+    id:          'harbor',
+    name:        'Harbor',
+    description: 'Navy, blue & gold — private-bank premium',
+    preview:     ['#0C2A44', '#2A84B8', '#7EC4E8', '#F2C14E'],
 
     vars: {
-      '--brand-sidebar':        '#0E7C86',
-      '--brand-sidebar-mid':    '#129AA6',
-      '--brand-sidebar-icon':   '#EAF7F8',
-      '--brand-nav-active-bg':  '#17A2B0',
-      '--brand-nav-active-icon':'#FFFFFF',
+      '--brand-sidebar':        '#0C2A44',
+      '--brand-sidebar-mid':    '#123A5C',
+      '--brand-sidebar-icon':   '#CBA85A',
+      '--brand-nav-active-bg':  '#164A70',
+      '--brand-nav-active-icon':'#F2C14E',
       '--brand-nav-active-border':'#F2C14E',
-      '--brand-topbar':         '#0E7C86',
-      '--brand-logo':           '#FFFFFF',
-      '--brand-topbar-sub':     '#9CD3D9',
-      '--brand-primary':        '#0E7C86',
-      '--brand-primary-hover':  '#0B6670',
-      '--brand-primary-text':   '#FFFFFF',
-      '--brand-btn-primary-bg': '#0E7C86',
-      '--brand-btn-primary-text':'#FFFFFF',
-      '--brand-kpi-hero-bg':    '#0E7C86',
-      '--brand-kpi-hero-label': '#9CD3D9',
-      '--brand-kpi-hero-val':   '#FFFFFF',
-      '--brand-kpi-tint-bg':    '#E4F3F4',
-      '--brand-kpi-tint-border':'#CBE8EA',
-      '--brand-page-bg':        '#EFF7F7',
-      '--brand-card-border':    '#D6E9EA',
-      '--brand-section-label':  '#5F8489',
-      '--brand-inv-header':     '#0E7C86',
-      '--brand-inv-header-logo':'#FFFFFF',
-      '--brand-inv-header-sub': '#9CD3D9',
-      '--brand-inv-total':      '#0E7C86',
-      '--brand-pay-btn-bg':     '#0E7C86',
-      '--brand-pay-btn-text':   '#FFFFFF',
-      '--brand-mobile-bar':     '#0E7C86',
-      '--brand-mobile-active':  '#FFFFFF',
-      '--brand-accent-light':   '#E4F3F4',
-      '--brand-alert-bar':      '#C0703A',
-    },
-  },
-
-  'dark-teal': {
-    id:          'dark-teal',
-    name:        'Dark Teal',
-    description: 'Deep teal & gold — the MountainTop brand',
-    preview:     ['#0A5E66', '#F2C14E', '#E3F0F0', '#0E7C86'],
-
-    vars: {
-      '--brand-sidebar':        '#0A5E66',
-      '--brand-sidebar-mid':    '#0C7079',
-      '--brand-sidebar-icon':   '#E6F3F4',
-      '--brand-nav-active-bg':  '#0E7C86',
-      '--brand-nav-active-icon':'#FFFFFF',
-      '--brand-nav-active-border':'#F2C14E',
-      '--brand-topbar':         '#0A5E66',
+      '--brand-topbar':         '#0C2A44',
       '--brand-logo':           '#F2C14E',
-      '--brand-topbar-sub':     '#7FB6BB',
-      '--brand-primary':        '#0A5E66',
-      '--brand-primary-hover':  '#084C53',
-      '--brand-primary-text':   '#FFFFFF',
-      '--brand-btn-primary-bg': '#0A5E66',
-      '--brand-btn-primary-text':'#FFFFFF',
-      '--brand-kpi-hero-bg':    '#0A5E66',
-      '--brand-kpi-hero-label': '#7FB6BB',
-      '--brand-kpi-hero-val':   '#FFFFFF',
-      '--brand-kpi-tint-bg':    '#E3F0F0',
-      '--brand-kpi-tint-border':'#C9E1E2',
-      '--brand-page-bg':        '#EDF4F5',
-      '--brand-card-border':    '#D3E4E5',
-      '--brand-section-label':  '#5E8085',
-      '--brand-inv-header':     '#0A5E66',
-      '--brand-inv-header-logo':'#F2C14E',
-      '--brand-inv-header-sub': '#7FB6BB',
-      '--brand-inv-total':      '#0A5E66',
-      '--brand-pay-btn-bg':     '#0A5E66',
-      '--brand-pay-btn-text':   '#FFFFFF',
-      '--brand-mobile-bar':     '#0A5E66',
+      '--brand-topbar-sub':     '#7EC4E8',
+      '--brand-primary':        '#0C2A44',
+      '--brand-primary-hover':  '#123A5C',
+      '--brand-primary-text':   '#ffffff',
+      '--brand-btn-primary-bg': '#2A84B8',
+      '--brand-btn-primary-text':'#ffffff',
+      '--brand-kpi-hero-bg':    '#0C2A44',
+      '--brand-kpi-hero-label': '#7EC4E8',
+      '--brand-kpi-hero-val':   '#F2C14E',
+      '--brand-kpi-tint-bg':    '#E7F1F9',
+      '--brand-kpi-tint-border':'#CFE0EC',
+      '--brand-page-bg':        '#EEF3F8',
+      '--brand-card-border':    '#D6E2EC',
+      '--brand-section-label':  '#5F7183',
+      '--brand-inv-header':     '#0C2A44',
+      '--brand-inv-header-logo':'#E0B154',
+      '--brand-inv-header-sub': '#7EA7C4',
+      '--brand-inv-total':      '#0C2A44',
+      '--brand-pay-btn-bg':     '#2A84B8',
+      '--brand-pay-btn-text':   '#ffffff',
+      '--brand-mobile-bar':     '#0C2A44',
       '--brand-mobile-active':  '#F2C14E',
-      '--brand-accent-light':   '#E3F0F0',
+      '--brand-accent-light':   '#E7F1F9',
       '--brand-alert-bar':      '#C0703A',
     },
   },
@@ -133,52 +91,10 @@ export const THEMES = {
     },
   },
 
-  harbor: {
-    id:          'harbor',
-    name:        'Harbor',
-    description: 'Navy, blue & gold — private-bank premium',
-    preview:     ['#0C2A44', '#2A84B8', '#7EC4E8', '#F2C14E'],
-
-    vars: {
-      '--brand-sidebar':        '#0C2A44',
-      '--brand-sidebar-mid':    '#123A5C',
-      '--brand-sidebar-icon':   '#CBA85A',
-      '--brand-nav-active-bg':  '#164A70',
-      '--brand-nav-active-icon':'#F2C14E',
-      '--brand-nav-active-border':'#F2C14E',
-      '--brand-topbar':         '#0C2A44',
-      '--brand-logo':           '#F2C14E',
-      '--brand-topbar-sub':     '#7EC4E8',
-      '--brand-primary':        '#0C2A44',
-      '--brand-primary-hover':  '#123A5C',
-      '--brand-primary-text':   '#ffffff',
-      '--brand-btn-primary-bg': '#2A84B8',
-      '--brand-btn-primary-text':'#ffffff',
-      '--brand-kpi-hero-bg':    '#0C2A44',
-      '--brand-kpi-hero-label': '#7EC4E8',
-      '--brand-kpi-hero-val':   '#F2C14E',
-      '--brand-kpi-tint-bg':    '#E7F1F9',
-      '--brand-kpi-tint-border':'#CFE0EC',
-      '--brand-page-bg':        '#EEF3F8',
-      '--brand-card-border':    '#D6E2EC',
-      '--brand-section-label':  '#5F7183',
-      '--brand-inv-header':     '#0C2A44',
-      '--brand-inv-header-logo':'#E0B154',
-      '--brand-inv-header-sub': '#7EA7C4',
-      '--brand-inv-total':      '#0C2A44',
-      '--brand-pay-btn-bg':     '#2A84B8',
-      '--brand-pay-btn-text':   '#ffffff',
-      '--brand-mobile-bar':     '#0C2A44',
-      '--brand-mobile-active':  '#F2C14E',
-      '--brand-accent-light':   '#E7F1F9',
-      '--brand-alert-bar':      '#C0703A',
-    },
-  },
-
   evergreen: {
     id:          'evergreen',
     name:        'Evergreen',
-    description: 'Cream & forest green — the mobile app look',
+    description: 'Cream & forest green — light and calm',
     preview:     ['#2D7A4A', '#B9852B', '#F4F1E9', '#EAE6DA'],
 
     vars: {
@@ -258,13 +174,12 @@ export const THEMES = {
       '--brand-alert-bar':      '#E5928A',
     },
   },
-
 };
 
 // ── Apply theme vars to :root ─────────────────────────────────────────────────
 
 function applyTheme(themeId) {
-  const theme = THEMES[themeId] ?? THEMES['dark-teal'];
+  const theme = THEMES[themeId] ?? THEMES.harbor;
   const root  = document.documentElement;
 
   // Apply all brand variables
@@ -311,7 +226,7 @@ const ThemeContext = createContext(null);
 export function ThemeProvider({ children }) {
   const [themeId, setThemeId] = useState(() => {
     const saved = localStorage.getItem('ledger-theme');
-    return (saved && THEMES[saved]) ? saved : 'dark-teal';
+    return (saved && THEMES[saved]) ? saved : 'harbor';
   });
 
   const { org } = useAuth();

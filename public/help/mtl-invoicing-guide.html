@@ -84,7 +84,7 @@
       <li><a href="#send">Save vs. send</a></li>
       <li><a href="#payment">Record a payment</a></li>
       <li><a href="#recurring">Recurring invoices</a></li>
-      <li><a href="#portal">The customer portal</a></li>
+      <li><a href="#paying">How customers pay you</a></li>
       <li><a href="#faq">Quick answers</a></li>
     </ol>
   </nav>
@@ -108,7 +108,7 @@
     <table class="tbl">
       <tr><th>Button</th><th>What happens</th></tr>
       <tr><td><span class="ui">Save draft</span></td><td>Saves the invoice so you can review or finish it later. Nothing is emailed.</td></tr>
-      <tr><td><span class="ui">Save &amp; send</span></td><td>Saves it <em>and</em> emails it to the customer's address right away, with a payment link.</td></tr>
+      <tr><td><span class="ui">Save &amp; send</span></td><td>Saves it <em>and</em> emails the invoice to the customer's address right away.</td></tr>
     </table>
     <div class="note info">If an email can't send (for example, no customer email on file), MTL tells you and keeps the invoice as a draft so nothing is lost.</div>
   </section>
@@ -133,11 +133,15 @@
       <li>MTL generates each invoice on schedule — ready to send, or sent automatically, depending on your choice.</li>
     </ol>
   </section>
-  <section id="portal">
+  <section id="paying">
     <div class="eyebrow">For your customer</div>
-    <h2>The customer portal</h2>
-    <p>Every invoice you send includes a link to a simple, branded page where your customer can view the invoice and pay online. There's nothing for them to install or sign up for.</p>
-    <div class="note info"><b>Faster payments:</b> an online pay link typically gets you paid sooner than "mail a check." Payments made through the portal flow back and mark the invoice paid.</div>
+    <h2>How customers pay you</h2>
+    <p>MTL sends the invoice. Your customer then pays you the way you have agreed: a check, a bank transfer, a card through your own card processor, or an automatic debit they have authorized.</p>
+    <ol class="steps">
+      <li>When the money arrives, open the invoice and <strong>record the payment</strong> (see above).</li>
+      <li>If your bank is connected, the deposit also shows up in <span class="ui">Banking</span>. <strong>Match</strong> it to the invoice there so the money is not counted twice.</li>
+    </ol>
+    <div class="note warn"><b>Paying online from the invoice is not available yet.</b> The invoice email does not carry a pay link. Tell your customer how to pay you in the invoice notes, for example where to send a check or your bank transfer details.</div>
   </section>
   <section id="faq">
     <div class="eyebrow">At a glance</div>
@@ -148,7 +152,7 @@
       <div class="q">How do I bill a specific project?</div>
       <p>Pick a <b>Job</b> on the invoice (see the <b>Job Costing</b> guide). The invoice then counts toward that job's profit.</p>
       <div class="q">The customer never got the email.</div>
-      <p>Check the customer's email address on their record, then re-send. You can also copy the invoice's payment link and send it yourself.</p>
+      <p>Check the customer's email address on their record, then re-send. You can also download the invoice as a PDF and send it yourself.</p>
     </div>
   </section>
 </main>
