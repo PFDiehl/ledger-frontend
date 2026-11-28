@@ -132,11 +132,10 @@ function downloadPDF() {
               <i className="ti ti-cash" /> Record payment
             </button>
           )}
-          {canPay && (
-            <button className="btn-secondary" onClick={handlePayNow}>
-              <i className="ti ti-credit-card" /> Payment link
-            </button>
-          )}
+          {/* "Payment link" button hidden on purpose (Nov 2026). It opened a card-payment page
+              on MountainTop Ledger's own Stripe account, so a customer's payment would have
+              gone to MTL and not to the business that sent the invoice. Bring it back only
+              once payments are routed to each business's own account. handlePayNow is kept. */}
           <button className="btn-secondary" onClick={() => onEdit?.(invoice)}>
             <i className="ti ti-edit" /> Edit
           </button>
