@@ -72,7 +72,7 @@
   <div class="wrap">
     <div class="brand"><svg width="24" height="24" viewBox="0 0 26 26" aria-hidden="true"><path d="M3 21L10 7l4 7 2-3 7 10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M10 7l4 7 2-3" fill="none" stroke="#F0C048" stroke-width="2" stroke-linejoin="round"/></svg> MountainTop Ledger</div>
     <h1>Invoicing & Getting Paid</h1>
-    <p>Create and send professional invoices, record the payments that come back, and let MTL handle the repeat ones for you.</p>
+    <p>Create and send professional invoices, let customers pay by card straight from the invoice, record the payments that come back, and let MTL handle the repeat ones for you.</p>
     <div class="audience">A guide for business owners & bookkeepers</div>
   </div>
 </header>
@@ -84,7 +84,8 @@
       <li><a href="#send">Save vs. send</a></li>
       <li><a href="#payment">Record a payment</a></li>
       <li><a href="#recurring">Recurring invoices</a></li>
-      <li><a href="#paying">How customers pay you</a></li>
+      <li><a href="#online">Get paid online by card</a></li>
+      <li><a href="#paying">Other ways customers pay you</a></li>
       <li><a href="#faq">Quick answers</a></li>
     </ol>
   </nav>
@@ -122,6 +123,7 @@
       <li>MTL marks the invoice <span class="ui">Partial</span> or <span class="ui">Paid</span> and posts the money to your books.</li>
     </ol>
     <div class="note tip"><b>Partial payments are fine.</b> Record each one as it comes; the invoice tracks what's still owed until it's paid in full.</div>
+    <div class="note info"><b>Paid online?</b> Skip this. When a customer pays by card from the invoice, MTL records the payment for you (see <a href="#online">Get paid online by card</a>).</div>
   </section>
   <section id="recurring">
     <div class="eyebrow">Set &amp; forget</div>
@@ -133,15 +135,53 @@
       <li>MTL generates each invoice on schedule — ready to send, or sent automatically, depending on your choice.</li>
     </ol>
   </section>
+  <section id="online">
+    <div class="eyebrow">Pay now button</div>
+    <h2>Get paid online by card</h2>
+    <p class="lede">Connect your business to Stripe once, and every invoice you email carries a <span class="ui blue">Pay now</span> button. Your customer pays by card, the invoice marks itself paid, and the money goes to your bank.</p>
+
+    <h3>Turn it on (one time, about 10 minutes)</h3>
+    <ol class="steps">
+      <li>Open <span class="path">Settings <span class="sep">&rsaquo;</span> Integrations</span>. Only an owner or admin of the company can do this.</li>
+      <li>On the <strong>Online payments</strong> card, click <span class="ui blue">Connect with Stripe</span>.</li>
+      <li>Stripe opens its own secure form. It asks about your business, about you as the owner, and for the bank account your money should go to. Have your tax ID and bank details handy.</li>
+      <li>When you finish, you land back in MTL and the card shows <span class="ui">On</span>. If it says <span class="ui warn">Setup not finished</span>, click <span class="ui">Finish setup</span> and Stripe picks up where you left off.</li>
+    </ol>
+    <div class="note tip"><b>It is your own Stripe account.</b> The money goes from your customer to your Stripe account and on to your bank. It never passes through MountainTop Ledger. Stripe charges its usual card fee; <b>MTL adds nothing</b>.</div>
+
+    <h3>What happens after that</h3>
+    <table class="tbl">
+      <tr><th>Step</th><th>What happens</th></tr>
+      <tr><td><b>You send an invoice</b></td><td>The email includes a <b>Pay now</b> button for whatever is still owed.</td></tr>
+      <tr><td><b>Your customer pays</b></td><td>They click the button and pay by card on Stripe's secure page. They do not need an account.</td></tr>
+      <tr><td><b>MTL records it</b></td><td>The invoice is marked <b>Paid</b> and the payment is posted to your books. You do not record anything.</td></tr>
+      <tr><td><b>Everyone is told</b></td><td>Your customer gets a receipt by email. You get a &ldquo;paid online&rdquo; email at your company address (<span class="path">Settings <span class="sep">&rsaquo;</span> Company</span>).</td></tr>
+      <tr><td><b>Stripe pays you</b></td><td>Stripe sends the money to your bank on its normal payout schedule, less its card fee.</td></tr>
+    </table>
+
+    <h3>Send the link yourself</h3>
+    <p>Open any sent invoice that still has a balance and click <span class="ui">Copy pay link</span>. Paste the link into a text message or your own email. It opens the same secure card page, always for the amount still owed, and it stays good for a year.</p>
+
+    <h3>When the deposit reaches your bank</h3>
+    <p>MTL records the sale at the full invoice amount on the day it is paid. A few days later Stripe's deposit arrives in your bank for a little less, because Stripe keeps its fee.</p>
+    <ol class="steps">
+      <li>In <span class="ui">Banking</span>, treat that deposit as the same money you were already paid. <strong>Do not record it as new income.</strong></li>
+      <li>Record the difference as an expense, such as <strong>card processing fees</strong>. Your Stripe dashboard shows the exact fee for each payment.</li>
+    </ol>
+
+    <div class="note info"><b>Refunds, payouts and card disputes</b> are handled in your Stripe dashboard (there is a link on the Online payments card). A refund you give in Stripe does not change the invoice in MTL, so update the invoice yourself.</div>
+    <div class="note warn"><b>Cards only, for now.</b> Customers can pay online by credit or debit card. Bank transfer (ACH) from the invoice is not offered yet.</div>
+    <p>To stop offering online payment, go back to <span class="path">Settings <span class="sep">&rsaquo;</span> Integrations</span> and click <span class="ui">Turn off</span>. Your Stripe account stays open; invoices simply go out without the button.</p>
+  </section>
   <section id="paying">
     <div class="eyebrow">For your customer</div>
-    <h2>How customers pay you</h2>
-    <p>MTL sends the invoice. Your customer then pays you the way you have agreed: a check, a bank transfer, a card through your own card processor, or an automatic debit they have authorized.</p>
+    <h2>Other ways customers pay you</h2>
+    <p>Online payment is optional. Customers can still pay you the way you have agreed: a check, a bank transfer, or an automatic debit they have authorized.</p>
     <ol class="steps">
       <li>When the money arrives, open the invoice and <strong>record the payment</strong> (see above).</li>
       <li>If your bank is connected, the deposit also shows up in <span class="ui">Banking</span>. <strong>Match</strong> it to the invoice there so the money is not counted twice.</li>
     </ol>
-    <div class="note warn"><b>Paying online from the invoice is not available yet.</b> The invoice email does not carry a pay link. Tell your customer how to pay you in the invoice notes, for example where to send a check or your bank transfer details.</div>
+    <div class="note tip"><b>No Pay now button on your invoices?</b> That means online payments are not turned on for this company. Tell your customer how to pay you in the invoice notes, or turn it on under <span class="path">Settings <span class="sep">&rsaquo;</span> Integrations</span>.</div>
   </section>
   <section id="faq">
     <div class="eyebrow">At a glance</div>
@@ -151,6 +191,10 @@
       <p>Yes — open it and edit, as long as its period isn't closed. If it's already paid, consider whether a change is appropriate before making it.</p>
       <div class="q">How do I bill a specific project?</div>
       <p>Pick a <b>Job</b> on the invoice (see the <b>Job Costing</b> guide). The invoice then counts toward that job's profit.</p>
+      <div class="q">Does MTL charge anything for online payments?</div>
+      <p>No. Stripe charges its standard card fee on each payment, and that is all. MTL takes no cut.</p>
+      <div class="q">My customer paid part of the invoice already. What does Pay now charge?</div>
+      <p>Only what is still owed. If the invoice is already paid in full, the link says so and takes no payment.</p>
       <div class="q">The customer never got the email.</div>
       <p>Check the customer's email address on their record, then re-send. You can also download the invoice as a PDF and send it yourself.</p>
     </div>
