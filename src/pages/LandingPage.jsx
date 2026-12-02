@@ -213,8 +213,12 @@ export default function LandingPage({ onGetStarted }) {
             <button onClick={()=>onGetStarted(null,'register','bookkeeper')} style={{backgroundColor:DT,color:'#ffffff',padding:'17px 44px',borderRadius:12,fontSize:18,fontWeight:700,cursor:'pointer',border:'none',fontFamily:'sans-serif',letterSpacing:0.5}}>
               Set up my firm
             </button>
-            <span style={{fontFamily:'sans-serif',fontSize:14.5,color:MUTED,lineHeight:1.5}}>Fees start when you add your first client.</span>
+            {/* The tour is a plain page of its own (public/tour.html), so this is an ordinary link. */}
+            <a href="/tour" style={{display:'inline-block',backgroundColor:'transparent',color:DT,padding:'15.5px 34px',borderRadius:12,fontSize:18,fontWeight:700,border:`1.5px solid ${DT}`,fontFamily:'sans-serif',letterSpacing:0.5,textDecoration:'none'}}>
+              Take the tour
+            </a>
           </div>
+          <p style={{fontFamily:'sans-serif',fontSize:14.5,color:MUTED,lineHeight:1.5,margin:'16px 0 0'}}>Fees start when you add your first client. The tour shows every screen first.</p>
         </div>
       </div>
 
