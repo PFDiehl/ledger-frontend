@@ -48,7 +48,7 @@ export default function ResellerPage() {
       setUsage(u.data || null);
       setClients(c.data || []);
       setAgreement(ag.data || null);
-    } catch { toast.error('Could not load your reseller workspace.'); }
+    } catch { toast.error('Could not load your firm workspace.'); }
     setLoading(false);
   }
   useEffect(() => { if (tenantId) loadAll(tenantId); }, [tenantId]);
@@ -56,10 +56,10 @@ export default function ResellerPage() {
   if (!tenants.length) {
     return (
       <div className="page">
-        <div className="page-header"><h1 className="page-title">Reseller</h1></div>
+        <div className="page-header"><h1 className="page-title">My firm</h1></div>
         <div style={{ ...card, textAlign: 'center', padding: 40 }}>
           <div style={{ fontSize: 34, marginBottom: 10 }}>🏢</div>
-          <p style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>No reseller workspace on this account</p>
+          <p style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>No firm workspace on this account</p>
           <p style={{ fontSize: 13, color: '#5E6B62' }}>This area is for partner firms reselling under their own brand.</p>
         </div>
       </div>
@@ -70,7 +70,7 @@ export default function ResellerPage() {
     <div className="page">
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h1 className="page-title">Reseller</h1>
+          <h1 className="page-title">My firm</h1>
           <p style={{ color: '#5E6B62', fontSize: 13, marginTop: 2 }}>
             Manage your client companies, brand, and domains.
           </p>

@@ -147,6 +147,24 @@ export function AuthProvider({ children }) {
     return data;
   }, []);
 
+  // A bookkeeper sets up their own firm. They get a login and a firm workspace but
+  // no company of their own, so the app opens on their firm console (App.jsx
+  // routes "has a firm, has no company" there).
+  const registerFirm = useCallback(async (fields) => {
+    const { data } = await api.post('/auth/register/firm', fields);
+    setAccessToken(data.accessToken);
+    if (data.refreshToken) setRefreshToken(data.refreshToken);
+    // Drop any company left selected by an earlier sign-in on this browser.
+    setOrgs([]);
+    setOrgState(null);
+    setOrgId(null);
+    try { localStorage.removeItem('ledger_org'); } catch { /* ignore */ }
+    setTenants(data.tenants || []);
+    setIsPlatformOwner(!!data.isPlatformOwner);
+    setUser(data.user);
+    return data;
+  }, []);
+
   const logout = useCallback(async () => {
     await api.post('/auth/logout').catch(() => {});
     clearAuth();
@@ -159,7 +177,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, orgs, tenants, isPlatformOwner, org, loading, login, loginWithGoogle, verify2FA, register, logout, selectOrg, applyOrgUpdate, applyUserUpdate, refreshMe }}>
+    <AuthContext.Provider value={{ user, orgs, tenants, isPlatformOwner, org, loading, login, loginWithGoogle, verify2FA, register, registerFirm, logout, selectOrg, applyOrgUpdate, applyUserUpdate, refreshMe }}>
       {children}
     </AuthContext.Provider>
   );

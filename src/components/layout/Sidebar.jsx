@@ -76,7 +76,7 @@ export default function Sidebar({ activeId='digest', onNavigate, hasOrg=true, is
 
   // Reseller console is only shown to partner (tenant) accounts; the platform
   // admin console only to the platform owner. Both are always visible when shown.
-  if (isReseller)       navSource = [...navSource, { id:'reseller', icon:'briefcase', label:'Reseller', level:0, section:'More' }];
+  if (isReseller)       navSource = [...navSource, { id:'reseller', icon:'briefcase', label:'My firm', level:0, section:'More' }];
   if (isPlatformOwner)  navSource = [...navSource, { id:'admin',    icon:'shield-lock', label:'Platform admin', level:0, section:'Platform' }];
 
   const visible = navSource.filter(i => i.level <= maxLevel);

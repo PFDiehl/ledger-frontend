@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { BOOKKEEPER_FEES } from '../lib/fees';
 
 export default function LandingPage({ onGetStarted }) {
   // Responsive: shrink header + hero on narrow screens
@@ -9,6 +10,9 @@ export default function LandingPage({ onGetStarted }) {
     return () => window.removeEventListener('resize', onResize);
   }, []);
   const mobile = vw < 640;
+
+  // Bring the "For bookkeepers" section into view (header + hero links).
+  const toBookkeepers = () => document.getElementById('bookkeepers')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   // Which feature card is expanded in place (null = none)
   const [openFeature, setOpenFeature] = useState(null);
@@ -50,9 +54,16 @@ export default function LandingPage({ onGetStarted }) {
           </svg>
           <span style={{fontSize:mobile?20:34,fontWeight:700,color:GOLD,letterSpacing:mobile?0.3:1,lineHeight:1.1}}>MountainTop Ledger</span>
         </div>
-        <button onClick={()=>onGetStarted(null,'login')} style={{backgroundColor:'transparent',border:`2px solid ${GOLD}`,color:GOLD,padding:mobile?'8px 16px':'12px 32px',borderRadius:8,fontSize:mobile?14:17,fontWeight:600,cursor:'pointer',fontFamily:'sans-serif',letterSpacing:mobile?0.3:1,whiteSpace:'nowrap',flex:'0 0 auto'}}>
-          Sign In
-        </button>
+        <div style={{display:'flex',alignItems:'center',gap:mobile?0:28,flex:'0 0 auto'}}>
+          {!mobile && (
+            <button onClick={toBookkeepers} style={{backgroundColor:'transparent',border:'none',color:'#FFFFFF',fontSize:17,fontWeight:600,cursor:'pointer',fontFamily:'sans-serif',letterSpacing:0.5,whiteSpace:'nowrap',padding:'12px 4px'}}>
+              For bookkeepers
+            </button>
+          )}
+          <button onClick={()=>onGetStarted(null,'login')} style={{backgroundColor:'transparent',border:`2px solid ${GOLD}`,color:GOLD,padding:mobile?'8px 16px':'12px 32px',borderRadius:8,fontSize:mobile?14:17,fontWeight:600,cursor:'pointer',fontFamily:'sans-serif',letterSpacing:mobile?0.3:1,whiteSpace:'nowrap',flex:'0 0 auto'}}>
+            Sign In
+          </button>
+        </div>
       </nav>
 
       {/* Hero */}
@@ -73,6 +84,10 @@ export default function LandingPage({ onGetStarted }) {
           Get Started Free
         </button>
         <p style={{fontSize:14,color:'#8798A8',marginTop:18,fontFamily:'sans-serif'}}>Free first month · Cancel anytime</p>
+        <p style={{fontSize:mobile?15:16,color:BODY,marginTop:26,fontFamily:'sans-serif'}}>
+          Bookkeeper or accounting firm?{' '}
+          <button onClick={toBookkeepers} style={{background:'none',border:'none',padding:0,color:DT,fontSize:'inherit',fontWeight:700,cursor:'pointer',fontFamily:'sans-serif',textDecoration:'underline'}}>See how it works for your clients</button>
+        </p>
       </div>
 
       {/* Features */}
@@ -165,6 +180,42 @@ export default function LandingPage({ onGetStarted }) {
         </div>
 
         <div style={{textAlign:'center',fontFamily:'sans-serif',color:'#8798A8',fontSize:14,marginTop:42}}>Free first month on both plans · Card required · Cancel anytime</div>
+      </div>
+
+      {/* For bookkeepers — their own sign-up, separate from the business plans above */}
+      <div id="bookkeepers" style={{padding:mobile?'60px 22px 64px':'84px 32px 88px',backgroundColor:'#ffffff'}}>
+        <div style={{maxWidth:920,margin:'0 auto'}}>
+          <p style={{fontSize:mobile?12.5:14,color:DT,letterSpacing:mobile?2:3,fontWeight:700,fontFamily:'sans-serif',margin:'0 0 14px'}}>FOR BOOKKEEPERS AND ACCOUNTING FIRMS</p>
+          <h2 style={{fontSize:mobile?30:40,color:DT_INK,fontWeight:700,lineHeight:1.15,margin:'0 0 18px'}}>Every client behind one login.</h2>
+          <p style={{fontSize:mobile?16.5:19,color:BODY,fontFamily:'sans-serif',lineHeight:1.65,margin:'0 0 34px',maxWidth:760}}>
+            Set up your firm, add your clients, and move from one company's books to the next without signing out. You pay for your clients, not for your firm, and every client gets the full program.
+          </p>
+
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(230px,1fr))',gap:20}}>
+            {[
+              [`$${BOOKKEEPER_FEES.firm}`, 'For your firm', 'There is no platform fee for the bookkeeper.'],
+              [`$${BOOKKEEPER_FEES.client}`, 'Each client, per month', 'For a client without payroll.'],
+              [`$${BOOKKEEPER_FEES.payrollClient}`, 'Each payroll client, per month', `Plus $${BOOKKEEPER_FEES.perEmployee} a month for each employee.`],
+            ].map(([amount, title, note]) => (
+              <div key={title} style={{background:'#F3F8F9',border:`1.5px solid ${FEAT_BD}`,borderRadius:16,padding:'26px 26px 24px'}}>
+                <div style={{fontSize:52,lineHeight:1,color:DT,fontWeight:700,fontFamily:'sans-serif',marginBottom:14}}>{amount}</div>
+                <div style={{fontSize:18,color:DT_INK,fontWeight:700,fontFamily:'sans-serif',marginBottom:6}}>{title}</div>
+                <div style={{fontSize:15,color:BODY,lineHeight:1.5,fontFamily:'sans-serif'}}>{note}</div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{marginTop:22,background:'#E7F2F3',borderRadius:14,padding:mobile?'18px 20px':'20px 26px',fontFamily:'sans-serif',fontSize:mobile?16:18,color:DT_INK,lineHeight:1.45}}>
+            <strong>You keep 100% of what you bill.</strong> We never bill your clients.
+          </div>
+
+          <div style={{marginTop:32,display:'flex',flexWrap:'wrap',alignItems:'center',gap:18}}>
+            <button onClick={()=>onGetStarted(null,'register','bookkeeper')} style={{backgroundColor:DT,color:'#ffffff',padding:'17px 44px',borderRadius:12,fontSize:18,fontWeight:700,cursor:'pointer',border:'none',fontFamily:'sans-serif',letterSpacing:0.5}}>
+              Set up my firm
+            </button>
+            <span style={{fontFamily:'sans-serif',fontSize:14.5,color:MUTED,lineHeight:1.5}}>Fees start when you add your first client.</span>
+          </div>
+        </div>
       </div>
 
       {/* CTA band */}

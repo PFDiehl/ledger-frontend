@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../lib/AuthContext';
+import { BOOKKEEPER_FEES } from '../lib/fees';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
@@ -14,10 +15,14 @@ const INPUT_BG = '#F7FAFA';
 const INPUT_BD = '#DCE6E7';
 const LINE     = '#E7EDED';
 
-export default function AuthPage({ onSuccess, onBack, initialMode }) {
-  const { login, loginWithGoogle, verify2FA, register } = useAuth();
+export default function AuthPage({ onSuccess, onBack, initialMode, initialKind }) {
+  const { login, loginWithGoogle, verify2FA, register, registerFirm } = useAuth();
   const googleBtnRef = useRef(null);
   const [mode, setMode] = useState(initialMode === 'register' ? 'register' : 'login');
+  // Who is signing up: a business gets a company of its own; a bookkeeper gets a
+  // firm workspace where they add their clients. Only matters on the sign-up form.
+  const [kind, setKind] = useState(initialKind === 'bookkeeper' ? 'bookkeeper' : 'business');
+  const firmSignup = mode === 'register' && kind === 'bookkeeper';
   const [showPw, setShowPw] = useState(false);
   const [form, setForm] = useState({ email: '', password: '', fullName: '', orgName: '' });
   const [error, setError] = useState('');
@@ -49,6 +54,7 @@ export default function AuthPage({ onSuccess, onBack, initialMode }) {
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) return;
     if (mode !== 'login' && mode !== 'register') return;
+    if (firmSignup) return;   // Google sign-up always creates a business account
     let cancelled = false;
     const render = () => {
       if (cancelled || !window.google?.accounts?.id || !googleBtnRef.current) return;
@@ -72,7 +78,7 @@ export default function AuthPage({ onSuccess, onBack, initialMode }) {
     }
     s.addEventListener('load', render);
     return () => { cancelled = true; s && s.removeEventListener('load', render); };
-  }, [mode]);
+  }, [mode, kind]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -105,7 +111,8 @@ export default function AuthPage({ onSuccess, onBack, initialMode }) {
       } else {
         if (form.password.length < 8) { setError('Password must be at least 8 characters.'); return; }
         if (!/[a-zA-Z]/.test(form.password) || !/[0-9]/.test(form.password)) { setError('Password must include at least one letter and one number.'); return; }
-        await register({ email: form.email, password: form.password, fullName: form.fullName, orgName: form.orgName });
+        if (kind === 'bookkeeper') await registerFirm({ email: form.email, password: form.password, fullName: form.fullName, firmName: form.orgName });
+        else await register({ email: form.email, password: form.password, fullName: form.fullName, orgName: form.orgName });
       }
       onSuccess?.();
     } catch (err) {
@@ -164,12 +171,33 @@ export default function AuthPage({ onSuccess, onBack, initialMode }) {
         </div>
 
         {/* Title */}
-        <div style={{fontSize:'21px', fontWeight:'700', color:INK, marginBottom:'26px', textAlign:'center'}}>
+        <div style={{fontSize:'21px', fontWeight:'700', color:INK, marginBottom: mode === 'register' ? '18px' : '26px', textAlign:'center'}}>
           {mode === 'login' ? 'Sign in to your account'
             : mode === 'forgot' ? 'Reset your password'
             : mode === '2fa' ? 'Two-factor authentication'
+            : firmSignup ? 'Create your firm account'
             : 'Create your account'}
         </div>
+
+        {/* Sign-up only: business or bookkeeper. The two lead to different accounts. */}
+        {mode === 'register' && (
+          <div role="group" aria-label="What kind of account do you need?" style={{display:'flex', gap:'6px', background:INPUT_BG, border:`1.5px solid ${INPUT_BD}`, borderRadius:'12px', padding:'4px', marginBottom:'20px'}}>
+            {[['business', 'I run a business'], ['bookkeeper', "I'm a bookkeeper"]].map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={kind === k}
+                onClick={() => { setKind(k); setError(''); }}
+                style={{flex:1, padding:'11px 8px', borderRadius:'9px', border:'none', cursor:'pointer', fontSize:'14px', fontWeight:700,
+                  background: kind === k ? TEAL : 'transparent', color: kind === k ? '#ffffff' : LABEL}}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {firmSignup && (
+          <div style={{background:'#E9F5F5', border:'1px solid #BFE0E1', borderRadius:'10px', padding:'13px 16px', marginBottom:'20px', color:INK, fontSize:'13.5px', lineHeight:1.55}}>
+            <strong>There is no platform fee for your firm.</strong> After you sign in, you add your clients: ${BOOKKEEPER_FEES.client} a month for each client, or ${BOOKKEEPER_FEES.payrollClient} a month plus ${BOOKKEEPER_FEES.perEmployee} a month per employee for a client on payroll. You keep 100% of what you bill.
+          </div>
+        )}
 
         {error && (
           <div style={{
@@ -203,7 +231,7 @@ export default function AuthPage({ onSuccess, onBack, initialMode }) {
           </div>
         )}
 
-        {GOOGLE_CLIENT_ID && (mode === 'login' || mode === 'register') && (
+        {GOOGLE_CLIENT_ID && (mode === 'login' || mode === 'register') && !firmSignup && (
           <div style={{ marginBottom: '22px' }}>
             <div ref={googleBtnRef} style={{ display: 'flex', justifyContent: 'center' }} />
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: '22px 0 4px' }}>
@@ -239,10 +267,10 @@ export default function AuthPage({ onSuccess, onBack, initialMode }) {
                 />
               </div>
               <div style={{marginBottom:'15px'}}>
-                <label style={labelStyle}>Company Name</label>
+                <label style={labelStyle}>{kind === 'bookkeeper' ? 'Firm Name' : 'Company Name'}</label>
                 <input
                   type="text" value={form.orgName} onChange={e => setField('orgName', e.target.value)}
-                  placeholder="Acme Co." required
+                  placeholder={kind === 'bookkeeper' ? 'Smith Bookkeeping' : 'Acme Co.'} required minLength={2}
                   style={inputStyle}
                 />
               </div>
@@ -299,6 +327,7 @@ export default function AuthPage({ onSuccess, onBack, initialMode }) {
               : mode === 'login' ? 'Sign In'
               : mode === 'forgot' ? 'Send Reset Link'
               : mode === '2fa' ? 'Verify'
+              : firmSignup ? 'Create Firm Account'
               : 'Create Account'}
           </button>
 
@@ -308,6 +337,7 @@ export default function AuthPage({ onSuccess, onBack, initialMode }) {
               <a href="/terms" target="_blank" rel="noopener noreferrer" style={{color:TEAL_DK, textDecoration:'underline'}}>Terms of Service</a>{' '}
               and{' '}
               <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{color:TEAL_DK, textDecoration:'underline'}}>Privacy Policy</a>.
+              {firmSignup && <> You will be shown the partner agreement before you add your first client.</>}
             </div>
           )}
         </form>
@@ -321,7 +351,12 @@ export default function AuthPage({ onSuccess, onBack, initialMode }) {
         {mode !== '2fa' && (
         <div style={{textAlign:'center', marginTop:'24px', fontSize:'14px', color:MUTED}}>
           {mode === 'login' ? (
-            <>Don't have an account? <button onClick={() => setMode('register')} style={{background:'none',border:'none',color:TEAL_DK,cursor:'pointer',fontSize:'14px',fontWeight:'700'}}>Sign up free</button></>
+            <>
+              Don't have an account? <button onClick={() => setMode('register')} style={{background:'none',border:'none',color:TEAL_DK,cursor:'pointer',fontSize:'14px',fontWeight:'700'}}>Sign up free</button>
+              <div style={{marginTop:'10px'}}>
+                Bookkeeper or accounting firm? <button onClick={() => { setKind('bookkeeper'); setMode('register'); setError(''); setNotice(''); }} style={{background:'none',border:'none',color:TEAL_DK,cursor:'pointer',fontSize:'14px',fontWeight:'700'}}>Set up your firm</button>
+              </div>
+            </>
           ) : (
             <>Already have an account? <button onClick={() => { setMode('login'); setError(''); setNotice(''); }} style={{background:'none',border:'none',color:TEAL_DK,cursor:'pointer',fontSize:'14px',fontWeight:'700'}}>Sign in</button></>
           )}

@@ -54,6 +54,9 @@ const isTerms = window.location.pathname === '/terms';
 const isReset = window.location.pathname === '/reset-password';
 const isApprove = window.location.pathname === '/approve-access';
 const isPlaidOauth = window.location.pathname === '/plaid-oauth';
+// mountaintopledger.com/bookkeepers opens the sign-up screen with "I'm a bookkeeper"
+// already chosen — the address to hand a bookkeeper on a call, a slide or a post.
+const isBookkeepers = /^\/bookkeepers?\/?$/.test(window.location.pathname);
 const API_BASE = import.meta.env.VITE_API_URL || 'https://ledger-accounting-production.up.railway.app/api';
 // When 'true', users without an active/trialing subscription are sent to the
 // SubscribeGate (card required). Off by default so existing users are never
@@ -218,8 +221,9 @@ export default function App() {
   const [activeNav, setActiveNav]  = useState('dashboard');
   const [view, setView]            = useState({ type:'list' });
   const [showWelcome, setShowWelcome] = useState(() => { try { return !localStorage.getItem('mtl_welcomed'); } catch { return false; } });
-  const [showLanding, setShowLanding] = useState(true);
-  const [authMode, setAuthMode]    = useState('login'); // 'login' | 'register' — which form AuthPage opens on
+  const [showLanding, setShowLanding] = useState(!isBookkeepers);
+  const [authMode, setAuthMode]    = useState(isBookkeepers ? 'register' : 'login'); // 'login' | 'register' — which form AuthPage opens on
+  const [authKind, setAuthKind]    = useState(isBookkeepers ? 'bookkeeper' : 'business'); // sign-up as a business or as a bookkeeper's firm
   const [showAI, setShowAI]        = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);  // keyboard-shortcut help dialog
   const [paymentStatus, setPaymentStatus] = useState(null); // invoice payment
@@ -236,6 +240,12 @@ export default function App() {
     if (user && !prevUser.current) { setActiveNav(landingNav); setView({ type:'list' }); }
     prevUser.current = user;
   }, [user, landingNav]);
+
+  // Once someone who arrived at /bookkeepers is signed in, tidy the address bar
+  // so a later refresh or bookmark is the plain app address.
+  useEffect(() => {
+    if (user && isBookkeepers && /^\/bookkeepers?\/?$/.test(window.location.pathname)) window.history.replaceState({}, '', '/');
+  }, [user]);
 
   // Returning from a Plaid OAuth bank connection → land on Banking.
   useEffect(() => {
@@ -399,8 +409,8 @@ export default function App() {
   if (isTerms) return <TermsPage />;
   if (isPortal) return <CustomerPortalPage token={window.location.pathname.replace('/portal/','')} />;
   if (loading)  return <div style={{ height:'100vh', display:'flex', alignItems:'center', justifyContent:'center', fontSize:14, color:'var(--color-text-secondary)' }}>Loading…</div>;
-  if (!user && showLanding) return <LandingPage onGetStarted={(plan, mode)=>{ if (typeof plan === 'string' && plan) { setSelectedPlan(plan); localStorage.setItem('mtl_selected_plan', plan); } setAuthMode(mode === 'login' ? 'login' : 'register'); setShowLanding(false); }} />;
-  if (!user) return <AuthPage initialMode={authMode} onBack={() => setShowLanding(true)} onSuccess={() => {}} />;
+  if (!user && showLanding) return <LandingPage onGetStarted={(plan, mode, kind)=>{ if (typeof plan === 'string' && plan) { setSelectedPlan(plan); localStorage.setItem('mtl_selected_plan', plan); } setAuthMode(mode === 'login' ? 'login' : 'register'); setAuthKind(kind === 'bookkeeper' ? 'bookkeeper' : 'business'); setShowLanding(false); }} />;
+  if (!user) return <AuthPage initialMode={authMode} initialKind={authKind} onBack={() => { if (/^\/bookkeepers?\/?$/.test(window.location.pathname)) window.history.replaceState({}, '', '/'); setShowLanding(true); }} onSuccess={() => {}} />;
 
   // Card-required gate: block access until the org has an active/trialing plan.
   // Exemptions (never gated): the platform owner, and reseller/bookkeeper-managed
