@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../lib/AuthContext';
 import { api } from '../lib/api';
+import { plRows, groupPL } from '../lib/plGroups';
 
 const TABS = ['P&L', 'Balance Sheet', 'Cash Flow', 'Aged A/R', 'Trial Balance', 'General Ledger', 'Contractors (1099)'];
 
@@ -168,7 +169,8 @@ export default function ReportsPage() {
   const line = (label, value, opts = {}) => (
     <div onClick={opts.onClick}
       title={opts.onClick ? 'View the transactions behind this' : undefined}
-      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 0', borderBottom: '1px solid #f0f0f0', cursor: opts.onClick ? 'pointer' : 'default' }}>
+      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: opts.hl ? '11px 12px' : '11px 0', borderBottom: opts.hl ? 'none' : '1px solid #f0f0f0', cursor: opts.onClick ? 'pointer' : 'default',
+        ...(opts.hl ? { background: '#F1F7F1', borderRadius: 8, margin: '8px 0 2px' } : {}) }}>
       <span style={{ fontSize: 14, color: opts.strong ? '#222' : (opts.onClick ? GREEN : '#555'), fontWeight: opts.strong ? 600 : 400, paddingLeft: opts.indent ? 14 : 0,
         textDecoration: opts.onClick ? 'underline dotted' : 'none', textUnderlineOffset: 3 }}>{label}</span>
       <span style={{ fontSize: 14, fontWeight: opts.strong ? 700 : 600, color: opts.color || '#333' }}>{fmt(value)}</span>
@@ -275,6 +277,20 @@ export default function ReportsPage() {
       </tr>
     );
   };
+
+  // Rental-property view of the P&L: when the chart uses the Rental Income / Rental
+  // Expense / Property Expense subtypes, the statement shows the rental as its own
+  // block with a profit line. null = no such accounts, draw the P&L the usual way.
+  const plGroups = (tab === 'P&L' && data && !data._jobPnl)
+    ? groupPL(plRows(data.revenueByCategory, data2?.revenueByCategory), plRows(data.expenseByCategory, data2?.expenseByCategory))
+    : null;
+  const rentalShown   = !!plGroups && (plGroups.rental.income.length > 0 || plGroups.rental.expenses.length > 0);
+  const propertyShown = !!plGroups && plGroups.property.expenses.length > 0;
+  const otherShown    = !!plGroups && (plGroups.other.revenue.length > 0 || plGroups.other.expenses.length > 0);
+  const rentalHint = 'To see rental profit here, open Chart of Accounts, edit the account your rent goes into, and set its Subtype to “Rental Income”.';
+  const cmpHead = (t) => (
+    <tr><td colSpan={4} style={{ padding: '16px 6px 4px', fontSize: 12, fontWeight: 700, color: '#7A9A7A', textTransform: 'uppercase', letterSpacing: 0.5 }}>{t}</td></tr>
+  );
 
   const plAcctName = bankAccounts.find(a => a.id === plBankAccountId)?.name || '';
   const scopeNote  = (data && data.scopedToAccount && plAcctName) ? ` · ${plAcctName} only` : '';
@@ -415,12 +431,51 @@ export default function ReportsPage() {
               <div style={{ fontSize: 12, color: '#999', marginBottom: 12 }}>
                 {safeISO(data.from)} → {safeISO(data.to)} · {data.basis || basis} basis{scopeNote}
               </div>
-              {sectionHead('Revenue')}
-              {(data.revenueByCategory || []).map(r => line(r.category, r.amount, { indent: true, onClick: () => drillToCategory(r.category) }))}
-              {line('Total revenue', data.revenue, { strong: true, color: GREEN })}
-              {sectionHead('Expenses')}
-              {(data.expenseByCategory || []).map(r => line(r.category, r.amount, { indent: true, color: RED, onClick: () => drillToCategory(r.category) }))}
-              {line('Total expenses', data.expenses, { strong: true, color: RED })}
+              {!plGroups && (
+                <>
+                  {sectionHead('Revenue')}
+                  {(data.revenueByCategory || []).map(r => line(r.category, r.amount, { indent: true, onClick: () => drillToCategory(r.category) }))}
+                  {line('Total revenue', data.revenue, { strong: true, color: GREEN })}
+                  {sectionHead('Expenses')}
+                  {(data.expenseByCategory || []).map(r => line(r.category, r.amount, { indent: true, color: RED, onClick: () => drillToCategory(r.category) }))}
+                  {line('Total expenses', data.expenses, { strong: true, color: RED })}
+                </>
+              )}
+              {plGroups && (
+                <>
+                  {rentalShown && (
+                    <>
+                      {sectionHead('Rental')}
+                      {plGroups.rental.income.map(r => line(r.category, r.a, { indent: true, onClick: () => drillToCategory(r.category) }))}
+                      {plGroups.rental.income.length > 0 && line('Total rental income', plGroups.rental.incomeTotal.a, { strong: true, color: GREEN })}
+                      {plGroups.rental.expenses.map(r => line(r.category, r.a, { indent: true, color: RED, onClick: () => drillToCategory(r.category) }))}
+                      {plGroups.rental.expenses.length > 0 && line('Total rental expenses', plGroups.rental.expenseTotal.a, { strong: true, color: RED })}
+                      {plGroups.rental.hasIncome
+                        ? line('Rental profit', plGroups.rental.profit.a, { strong: true, hl: true, color: plGroups.rental.profit.a >= 0 ? GREEN : RED })
+                        : <div style={{ fontSize: 12, color: '#7A9A7A', lineHeight: 1.5, padding: '10px 0 2px' }}>{rentalHint}</div>}
+                    </>
+                  )}
+                  {propertyShown && (
+                    <>
+                      {sectionHead('Property')}
+                      {plGroups.property.expenses.map(r => line(r.category, r.a, { indent: true, color: RED, onClick: () => drillToCategory(r.category) }))}
+                      {line('Total property expenses', plGroups.property.total.a, { strong: true, color: RED })}
+                    </>
+                  )}
+                  {otherShown && (
+                    <>
+                      {sectionHead('Other')}
+                      {plGroups.other.revenue.map(r => line(r.category, r.a, { indent: true, onClick: () => drillToCategory(r.category) }))}
+                      {plGroups.other.revenue.length > 0 && line('Total other revenue', plGroups.other.revenueTotal.a, { strong: true, color: GREEN })}
+                      {plGroups.other.expenses.map(r => line(r.category, r.a, { indent: true, color: RED, onClick: () => drillToCategory(r.category) }))}
+                      {plGroups.other.expenses.length > 0 && line('Total other expenses', plGroups.other.expenseTotal.a, { strong: true, color: RED })}
+                    </>
+                  )}
+                  {sectionHead('Totals')}
+                  {line('Total revenue', data.revenue, { strong: true, color: GREEN })}
+                  {line('Total expenses', data.expenses, { strong: true, color: RED })}
+                </>
+              )}
               <div style={{ borderTop: '2px solid ' + GREEN, marginTop: 10, paddingTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: 16, fontWeight: 700 }}>Net income</span>
                 <span style={{ fontSize: 20, fontWeight: 700, color: Number(data.netIncome) >= 0 ? GREEN : RED }}>{fmt(data.netIncome)}</span>
@@ -444,14 +499,38 @@ export default function ReportsPage() {
                       <th style={{ textAlign: 'right', padding: '8px 6px', color: '#222', fontWeight: 700, fontSize: 12 }}>Change</th>
                     </tr>
                   </thead>
+                  {!plGroups && (
                   <tbody>
-                    <tr><td colSpan={4} style={{ padding: '16px 6px 4px', fontSize: 12, fontWeight: 700, color: '#7A9A7A', textTransform: 'uppercase', letterSpacing: 0.5 }}>Revenue</td></tr>
+                    {cmpHead('Revenue')}
                     {mergeRows(data.revenueByCategory, data2.revenueByCategory).map(r => cmpRow(r.category, r.a, r.b, { indent: true, kind: 'revenue' }))}
                     {cmpRow('Total revenue', data.revenue, data2.revenue, { strong: true, color: GREEN, kind: 'revenue' })}
-                    <tr><td colSpan={4} style={{ padding: '16px 6px 4px', fontSize: 12, fontWeight: 700, color: '#7A9A7A', textTransform: 'uppercase', letterSpacing: 0.5 }}>Expenses</td></tr>
+                    {cmpHead('Expenses')}
                     {mergeRows(data.expenseByCategory, data2.expenseByCategory).map(r => cmpRow(r.category, r.a, r.b, { indent: true, color: RED, kind: 'expense' }))}
                     {cmpRow('Total expenses', data.expenses, data2.expenses, { strong: true, color: RED, kind: 'expense' })}
                   </tbody>
+                  )}
+                  {plGroups && (
+                  <tbody>
+                    {rentalShown && cmpHead('Rental')}
+                    {rentalShown && plGroups.rental.income.map(r => cmpRow(r.category, r.a, r.b, { indent: true, kind: 'revenue' }))}
+                    {rentalShown && plGroups.rental.income.length > 0 && cmpRow('Total rental income', plGroups.rental.incomeTotal.a, plGroups.rental.incomeTotal.b, { strong: true, color: GREEN, kind: 'revenue' })}
+                    {rentalShown && plGroups.rental.expenses.map(r => cmpRow(r.category, r.a, r.b, { indent: true, color: RED, kind: 'expense' }))}
+                    {rentalShown && plGroups.rental.expenses.length > 0 && cmpRow('Total rental expenses', plGroups.rental.expenseTotal.a, plGroups.rental.expenseTotal.b, { strong: true, color: RED, kind: 'expense' })}
+                    {rentalShown && plGroups.rental.hasIncome && cmpRow('Rental profit', plGroups.rental.profit.a, plGroups.rental.profit.b, { strong: true, color: plGroups.rental.profit.a >= 0 ? GREEN : RED, kind: 'revenue' })}
+                    {rentalShown && !plGroups.rental.hasIncome && <tr><td colSpan={4} style={{ padding: '8px 6px', fontSize: 12, color: '#7A9A7A', lineHeight: 1.5 }}>{rentalHint}</td></tr>}
+                    {propertyShown && cmpHead('Property')}
+                    {propertyShown && plGroups.property.expenses.map(r => cmpRow(r.category, r.a, r.b, { indent: true, color: RED, kind: 'expense' }))}
+                    {propertyShown && cmpRow('Total property expenses', plGroups.property.total.a, plGroups.property.total.b, { strong: true, color: RED, kind: 'expense' })}
+                    {otherShown && cmpHead('Other')}
+                    {otherShown && plGroups.other.revenue.map(r => cmpRow(r.category, r.a, r.b, { indent: true, kind: 'revenue' }))}
+                    {otherShown && plGroups.other.revenue.length > 0 && cmpRow('Total other revenue', plGroups.other.revenueTotal.a, plGroups.other.revenueTotal.b, { strong: true, color: GREEN, kind: 'revenue' })}
+                    {otherShown && plGroups.other.expenses.map(r => cmpRow(r.category, r.a, r.b, { indent: true, color: RED, kind: 'expense' }))}
+                    {otherShown && plGroups.other.expenses.length > 0 && cmpRow('Total other expenses', plGroups.other.expenseTotal.a, plGroups.other.expenseTotal.b, { strong: true, color: RED, kind: 'expense' })}
+                    {cmpHead('Totals')}
+                    {cmpRow('Total revenue', data.revenue, data2.revenue, { strong: true, color: GREEN, kind: 'revenue' })}
+                    {cmpRow('Total expenses', data.expenses, data2.expenses, { strong: true, color: RED, kind: 'expense' })}
+                  </tbody>
+                  )}
                   <tfoot>
                     {cmpRow('Net income', data.netIncome, data2.netIncome, { strong: true, top: true, kind: 'revenue' })}
                   </tfoot>

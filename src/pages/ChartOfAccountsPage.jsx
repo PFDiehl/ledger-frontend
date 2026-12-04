@@ -15,12 +15,14 @@ const TYPES = ['Asset', 'Liability', 'Equity', 'Revenue', 'Expense'];
 // Subtypes offered per account type. Picking from a list (instead of typing)
 // keeps the Subtype column clean and consistent — and the Expense list includes
 // "Rental Expense" and "Property Expense" so a rental business can split its
-// costs apart. The first option in each list is the default for a new account.
+// costs apart, with "Rental Income" on the Revenue side for the rent itself. The
+// Profit & Loss uses these three to show rental profit as its own block (see
+// lib/plGroups.js). The first option in each list is the default for a new account.
 const SUBTYPE_OPTIONS = {
   Asset:     ['Current Asset', 'Bank', 'Accounts Receivable', 'Fixed Asset', 'Other Asset'],
   Liability: ['Current Liability', 'Accounts Payable', 'Credit Card', 'Long-term Liability'],
   Equity:    ['Equity'],
-  Revenue:   ['Income', 'Other Income'],
+  Revenue:   ['Income', 'Rental Income', 'Other Income'],
   Expense:   ['Expense', 'Cost of Goods Sold', 'Rental Expense', 'Property Expense', 'Other Expense'],
 };
 const defaultSubtypeFor = (type) => (SUBTYPE_OPTIONS[type] && SUBTYPE_OPTIONS[type][0]) || '';
@@ -250,7 +252,12 @@ export default function ChartOfAccountsPage() {
                 </select>
                 {form.type === 'Expense' && (
                   <div style={{ fontSize:11, color:'var(--color-text-secondary)', marginTop:4 }}>
-                    Use “Rental Expense” and “Property Expense” to split a rental business’s costs apart.
+                    Use “Rental Expense” and “Property Expense” to split a rental business’s costs apart. The Profit &amp; Loss totals each group.
+                  </div>
+                )}
+                {form.type === 'Revenue' && (
+                  <div style={{ fontSize:11, color:'var(--color-text-secondary)', marginTop:4 }}>
+                    Use “Rental Income” for rent you receive. The Profit &amp; Loss then shows rental profit on its own.
                   </div>
                 )}
               </Field>
