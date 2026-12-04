@@ -11,7 +11,9 @@ function getAuth() {
 }
 
 const CATEGORIES = ['Advertising & Marketing','Bank Charges','Equipment','Insurance','Legal & Professional Fees','Meals & Entertainment','Office Supplies','Payroll','Rent & Lease','Software & Subscriptions','Taxes & Licenses','Travel','Utilities','Vehicle','Other'];
-const PAYMENT_METHODS = ['Cash','Check','Credit Card','Debit Card','ACH / Bank Transfer','Wire Transfer','PayPal','Venmo','Zelle','Other'];
+// "Personal funds (owner paid)" posts to Shareholder Loan instead of the bank or
+// Credit Card Payable — use it when the owner paid with personal money/cards.
+const PAYMENT_METHODS = ['Personal funds (owner paid)','Cash','Check','Credit Card','Debit Card','ACH / Bank Transfer','Wire Transfer','PayPal','Venmo','Zelle','Other'];
 
 // Reconciliation status badge (QuickBooks-style), derived by the server:
 // unreconciled → cleared → reconciled. Colors + a plain-English tooltip.

@@ -232,7 +232,10 @@ export default function ChartOfAccountsPage() {
             <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
               <div style={{ display:'grid', gridTemplateColumns:'120px 1fr', gap:12 }}>
                 <Field label="Code">
-                  <input style={input} value={form.code} onChange={set('code')} placeholder="6050" />
+                  {/* The server doesn't change an existing account's code, so lock it when editing. */}
+                  <input style={editingId ? { ...input, background:'var(--color-background-secondary, #F4F6F2)', color:'var(--color-text-secondary)' } : input}
+                    value={form.code} onChange={set('code')} placeholder="6050"
+                    readOnly={!!editingId} title={editingId ? "An account's code can't be changed once it's created" : undefined} />
                 </Field>
                 <Field label="Name">
                   <input style={input} value={form.name} onChange={set('name')} placeholder="Office Supplies" />
