@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import ReconcileModal from '../components/ReconcileModal';
+import { useToast } from '../lib/ToastContext';
 import DuplicatesModal from '../components/DuplicatesModal';
 import BankBalanceTile from '../components/BankBalanceTile.jsx';
 
@@ -201,6 +202,12 @@ export default function BankingPage() {
   const [chart, setChart]         = useState([]);
   const [loading, setLoading]     = useState(true);
   const [msg, setMsg]             = useState('');
+  const toast = useToast();
+  // The server said no to a change on a line (most often: the line is in a completed
+  // reconciliation). Say so where the user is looking — the note at the top of the
+  // page can be scrolled far out of view on a long list.
+  const refused = (r, fallback) => { const m = (r && r.message) || fallback; setMsg(m); toast.error(m, { duration: 7000 }); };
+  const LOCK_TIP = 'This line is part of a completed reconciliation, so it is locked. To change it, open Reconcile and undo that reconciliation first.';
 
   const [showAddAcct, setShowAddAcct] = useState(false);
   const [acctForm, setAcctForm]   = useState({ name: '', institutionName: '', mask: '' });
@@ -377,11 +384,12 @@ export default function BankingPage() {
         method: 'PATCH', headers, body: JSON.stringify({ projectId: projectId || null }),
       }).then(r => r.json());
       if (r.success) setTxns(prev => prev.map(t => t.id === txnId ? r.data : t));
+      else refused(r, 'Could not set the job.');
     } catch (e) { setMsg('Could not set the job.'); }
   }
 
   async function addAccount() {
-    if (!acctForm.name) return;
+    if (!acctForm.name.trim()) { toast.error('Type a name for the account first, for example "Lowes Card".'); return; }
     try {
       const r = await fetch(`${API}/orgs/${orgId}/banking/accounts`, { method: 'POST', headers, body: JSON.stringify(acctForm) }).then(r => r.json());
       if (r.success) {
@@ -389,8 +397,8 @@ export default function BankingPage() {
         setAcctForm({ name: '', institutionName: '', mask: '' });
         await loadAccounts();
         setActiveId(r.data.id);
-      }
-    } catch (e) { setMsg('Could not add account.'); }
+      } else refused(r, 'Could not add the account.');
+    } catch (e) { refused(null, 'Could not add the account. Check your connection and try again.'); }
   }
 
   async function deleteAccount(id) {
@@ -693,7 +701,7 @@ export default function BankingPage() {
         if (category && txn && txn.status !== 'categorized') {
           setRulePrompt({ match: defaultMatch(txn.description), category, description: txn.description });
         }
-      }
+      } else refused(r, 'Could not change the category.');
     } catch (e) { setMsg('Could not categorize.'); }
   }
 
@@ -723,9 +731,10 @@ export default function BankingPage() {
     if (Object.keys(updated).length) setTxns(prev => prev.map(t => updated[t.id] || t));
     setSelected(new Set()); setBulkCat('');
     let m = `Changed ${done} transaction${done === 1 ? '' : 's'} to “${category}.”`;
-    if (locked) m += ` ${locked} left unchanged (reconciled or in a closed period).`;
+    if (locked) m += ` ${locked} left unchanged because ${locked === 1 ? 'it is' : 'they are'} in a completed reconciliation. To change ${locked === 1 ? 'it' : 'them'}, open Reconcile and undo that reconciliation first.`;
     if (failed) m += ` ${failed} couldn't be updated.`;
     setMsg(m);
+    if (locked || failed) toast.error(m, { duration: 9000 });
     setBulkBusy(false);
   }
 
@@ -736,6 +745,7 @@ export default function BankingPage() {
         method: 'PATCH', headers, body: JSON.stringify({ payee: payee || '' }),
       }).then(r => r.json());
       if (r.success) setTxns(prev => prev.map(t => t.id === txnId ? r.data : t));
+      else { refused(r, 'Could not save the payee.'); setPayeeDraft(d => { const n = { ...d }; delete n[txnId]; return n; }); }   // put the old payee back in the box
     } catch (e) { setMsg('Could not save the payee.'); }
   }
 
@@ -961,8 +971,11 @@ export default function BankingPage() {
     const confirmMsg = `Delete ${label}?` + (posted ? ' This also removes it from your books.' : '') + ' This cannot be undone.';
     if (!window.confirm(confirmMsg)) return;
     try {
-      await fetch(`${API}/orgs/${orgId}/banking/accounts/${activeId}/transactions/${txnId}`, { method: 'DELETE', headers });
-      setTxns(prev => prev.filter(t => t.id !== txnId));
+      const r = await fetch(`${API}/orgs/${orgId}/banking/accounts/${activeId}/transactions/${txnId}`, { method: 'DELETE', headers }).then(x => x.json());
+      // Only take the row off the screen if the server really deleted it. (A locked
+      // line used to vanish here and then come back on the next refresh.)
+      if (r.success) setTxns(prev => prev.filter(t => t.id !== txnId));
+      else refused(r, 'Could not delete the transaction.');
     } catch (e) { setMsg('Could not delete transaction.'); }
   }
 
@@ -987,6 +1000,7 @@ export default function BankingPage() {
     try {
       const r = await fetch(`${API}/orgs/${orgId}/banking/accounts/${activeId}/transactions/${txnId}/unmatch`, { method: 'PATCH', headers }).then(r => r.json());
       if (r.success) setTxns(prev => prev.map(t => t.id === txnId ? r.data : t));
+      else refused(r, 'Could not undo the match.');
     } catch (e) { setMsg('Could not unmatch.'); }
   }
 
@@ -1299,7 +1313,8 @@ export default function BankingPage() {
                               onChange={(e) => setPayeeDraft(d => ({ ...d, [t.id]: e.target.value }))}
                               onBlur={(e) => { if ((t.payee || '') !== e.target.value) savePayee(t.id, e.target.value); }}
                               placeholder="Payee / vendor"
-                              style={{ width: '100%', padding: '6px 8px', border: '1px solid #D4DDCC', borderRadius: 6, fontSize: 12.5, boxSizing: 'border-box', background: '#fff', color: 'var(--color-text-primary)' }}
+                              readOnly={!!t.reconciliationId} title={t.reconciliationId ? LOCK_TIP : undefined}
+                              style={{ width: '100%', padding: '6px 8px', border: '1px solid #D4DDCC', borderRadius: 6, fontSize: 12.5, boxSizing: 'border-box', background: t.reconciliationId ? '#F6F8F5' : '#fff', color: 'var(--color-text-primary)' }}
                             />
                           )}
                         </td>
@@ -1323,6 +1338,12 @@ export default function BankingPage() {
                                 ✓ Matched{t.matchedType ? ` · ${t.matchedType}` : ''}
                               </span>
                               <button onClick={() => unmatch(t.id)} style={{ background: 'none', border: 'none', color: '#7A9A7A', fontSize: 11, cursor: 'pointer', textDecoration: 'underline' }}>undo</button>
+                            </div>
+                          ) : (t.status === 'categorized' && t.reconciliationId) ? (
+                            // In a completed reconciliation: locked. Show the category, not controls that would be refused.
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }} title={LOCK_TIP}>
+                              <button onClick={() => toast.info(LOCK_TIP, { duration: 8000 })} style={{ fontSize: 11, fontWeight: 600, color: '#5E6B62', background: '#EEF1EC', padding: '3px 8px', borderRadius: 20, whiteSpace: 'nowrap', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>🔒 Reconciled</button>
+                              <span style={{ fontSize: 13, color: 'var(--color-text-primary)' }}>{t.category || '—'}</span>
                             </div>
                           ) : t.status === 'categorized' ? (
                             // Already added to the books — changing the category re-posts immediately.
@@ -1362,7 +1383,9 @@ export default function BankingPage() {
                           )}
                         </td>
                         <td style={{ padding: '9px 8px', textAlign: 'center', ...sideR }}>
-                          <button onClick={() => deleteTxn(t.id)} title="Delete" style={{ background: 'none', border: 'none', color: 'var(--color-text-tertiary, #999)', cursor: 'pointer', fontSize: 14 }}>×</button>
+                          {t.reconciliationId
+                            ? <button onClick={() => toast.info(LOCK_TIP, { duration: 8000 })} title={LOCK_TIP} aria-label="Locked" style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#B7C0B4', fontSize: 12 }}>🔒</button>
+                            : <button onClick={() => deleteTxn(t.id)} title="Delete" style={{ background: 'none', border: 'none', color: 'var(--color-text-tertiary, #999)', cursor: 'pointer', fontSize: 14 }}>×</button>}
                         </td>
                       </tr>
                     );

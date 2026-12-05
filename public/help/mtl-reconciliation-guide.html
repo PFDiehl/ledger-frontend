@@ -96,6 +96,21 @@
   </section>
 
   <section>
+    <div class="eyebrow">Fixing something later</div>
+    <h2>Changing a transaction after you've reconciled</h2>
+    <p>On the Banking page, a reconciled transaction shows a <strong>&#128274; Reconciled</strong> badge in place of the category picker, and a small lock where the delete button would be. Its category, payee and amount can't be changed while it is locked. Click the badge and MTL tells you why.</p>
+    <p>To change a locked transaction, for example to move it to a different category:</p>
+    <ol>
+      <li>On the <strong>Banking</strong> page, select the account and click <strong>Reconcile</strong>.</li>
+      <li>Next to <strong>Past reconciliations</strong>, click <strong>&#8630; Undo</strong> followed by the statement date. MTL asks you to confirm.</li>
+      <li>Close the Reconcile window. The transactions from that statement are unlocked, so make your changes.</li>
+      <li>Click <strong>Reconcile</strong> again and reconcile that statement as before: same ending date, same ending balance, same transactions checked off.</li>
+    </ol>
+    <div class="note info"><b>What undo does and doesn't do:</b> it unlocks the transactions from that statement. It does not delete them or take anything out of your books. Changing a category doesn't change any bank amount, so the statement will reconcile to $0.00 again exactly as it did before.</div>
+    <div class="note warn"><b>Most recent first:</b> only the most recent reconciliation for an account can be undone, because each one starts from the ending balance of the one before. To reach an older statement, undo the newer ones first and reconcile them again afterwards. A printed report of each one (click its date under Past reconciliations) makes that quick.</div>
+  </section>
+
+  <section>
     <div class="eyebrow">Troubleshooting</div>
     <h2>When it won't reach $0.00</h2>
     <p>That's reconciliation doing its job. A leftover difference almost always means one of three things:</p>

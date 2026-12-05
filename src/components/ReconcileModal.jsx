@@ -22,6 +22,9 @@ export default function ReconcileModal({ account, orgId, token, onClose, onDone 
   const [err, setErr] = useState('');
   const [done, setDone] = useState(null);
   const [history, setHistory] = useState([]);   // past reconciliations, for reprinting
+  const [undoing, setUndoing] = useState(false);
+  const [notice, setNotice]   = useState('');    // e.g. "Reconciliation undone"
+  const [reloadKey, setReloadKey] = useState(0); // bump to load everything again (after an undo)
 
   useEffect(() => {
     let cancel = false;
@@ -40,7 +43,32 @@ export default function ReconcileModal({ account, orgId, token, onClose, onDone 
       finally { if (!cancel) setLoading(false); }
     })();
     return () => { cancel = true; };
-  }, [account.id]);
+  }, [account.id, reloadKey]);
+
+  // Undo the most recent reconciliation: its lines are unlocked (nothing is removed
+  // from the books) so they can be corrected, and the month reconciled again. Only
+  // the latest one can be undone — each month starts from the one before it.
+  async function undoLatest() {
+    const latest = history[0];
+    if (!latest || undoing) return;
+    const n = Number(latest.transactionCount || 0);
+    const ok = window.confirm(
+      `Undo the reconciliation for statement date ${fmtDate(latest.statementDate)}?\n\n` +
+      `Its ${n} transaction${n === 1 ? '' : 's'} will be unlocked so they can be changed. Nothing is removed from your books. ` +
+      `You will need to reconcile that statement again afterwards.`);
+    if (!ok) return;
+    setUndoing(true); setErr(''); setNotice('');
+    try {
+      const r = await fetch(`${API}/orgs/${orgId}/banking/reconciliations/${latest.id}/undo`, { method: 'POST', headers }).then(x => x.json());
+      if (r.success) {
+        setChecked(new Set()); setEnding('');
+        setNotice(`The reconciliation for ${fmtDate(latest.statementDate)} was undone. Its transactions are unlocked. Close this window to change them, then come back and reconcile that statement again.`);
+        setReloadKey(k => k + 1);
+        onDone?.();   // the Banking list reloads, so the lock badges clear
+      } else setErr(r.message || 'Could not undo the reconciliation.');
+    } catch { setErr('Could not undo the reconciliation.'); }
+    finally { setUndoing(false); }
+  }
 
   // Open a clean, printable statement-reconciliation report in a new window.
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -189,7 +217,15 @@ export default function ReconcileModal({ account, orgId, token, onClose, onDone 
                     🖨 {fmtDate(h.statementDate)} · {money(h.endingBalance)}
                   </button>
                 ))}
+                <button onClick={undoLatest} disabled={undoing}
+                  title="Unlock the most recent reconciliation so its transactions can be changed. Nothing is removed from your books."
+                  style={{ marginLeft: 'auto', fontSize: 12, color: '#8A3B12', background: '#fff', border: '1px solid #E3C9B5', borderRadius: 16, padding: '4px 12px', cursor: undoing ? 'default' : 'pointer', whiteSpace: 'nowrap' }}>
+                  {undoing ? 'Undoing…' : `↶ Undo ${fmtDate(history[0].statementDate)}`}
+                </button>
               </div>
+            )}
+            {notice && (
+              <div style={{ margin: '10px 24px 0', padding: '10px 12px', background: '#EAF4EC', border: '1px solid #CFE0D2', borderRadius: 8, fontSize: 12.5, color: '#1F4030', lineHeight: 1.5 }}>{notice}</div>
             )}
 
             {/* transactions */}
