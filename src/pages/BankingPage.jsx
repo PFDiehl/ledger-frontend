@@ -265,6 +265,12 @@ export default function BankingPage() {
   const [splitFor, setSplitFor]       = useState(null);  // the transaction being split
   const [splitLines, setSplitLines]   = useState([{ category: '', amount: '' }, { category: '', amount: '' }]);
   const [savingSplit, setSavingSplit] = useState(false);
+  // Unsplit: put the pieces of a split back together as one line.
+  const [unsplitFor, setUnsplitFor]   = useState(null);   // the piece that was clicked
+  const [unsplitInfo, setUnsplitInfo] = useState(null);   // { description, date, total, pieces, commonCategory, reconciled, matched }
+  const [unsplitCat, setUnsplitCat]   = useState('');     // category for the rejoined line ('' = decide later)
+  const [unsplitBusy, setUnsplitBusy] = useState(false);
+  const [unsplitErr, setUnsplitErr]   = useState('');
 
   // Load the list of categorized transactions that aren't in the books (orphans) so
   // we can show a "needs attention" banner and a fix-them-all-in-one-place list.
@@ -768,6 +774,34 @@ export default function BankingPage() {
       } else setMsg(r.message || 'Could not create the account.');
     } catch (e) { setMsg('Could not create the account.'); }
     setSavingAcct(false);
+  }
+
+  // ── Unsplit: rejoin the pieces of a split into the one line the bank shows ──
+  // Opens with a look at what will happen (the pieces and their total) before anything changes.
+  async function openUnsplit(t) {
+    setUnsplitFor(t); setUnsplitInfo(null); setUnsplitErr(''); setUnsplitCat('');
+    try {
+      const r = await fetch(`${API}/orgs/${orgId}/banking/accounts/${activeId}/transactions/${t.id}/split-pieces`, { headers }).then(x => x.json());
+      if (r.success) { setUnsplitInfo(r.data); setUnsplitCat(r.data.commonCategory || ''); }
+      else setUnsplitErr(r.message || 'Could not look up this split.');
+    } catch (e) { setUnsplitErr('Could not look up this split.'); }
+  }
+  async function saveUnsplit() {
+    if (!unsplitFor || !unsplitInfo) return;
+    setUnsplitBusy(true); setUnsplitErr('');
+    try {
+      const r = await fetch(`${API}/orgs/${orgId}/banking/accounts/${activeId}/transactions/${unsplitFor.id}/unsplit`, {
+        method: 'POST', headers, body: JSON.stringify({ category: unsplitCat || null }),
+      }).then(x => x.json());
+      if (r.success) {
+        setUnsplitFor(null); setUnsplitInfo(null);
+        await loadTxns(activeId);
+        setMsg(unsplitCat
+          ? `Put back as one line of $${fmtMoney(Math.abs(r.data.total))} under ${unsplitCat}.`
+          : `Put back as one line of $${fmtMoney(Math.abs(r.data.total))}. It is in For review, waiting for a category.`);
+      } else setUnsplitErr(r.message || 'Could not unsplit the transaction.');
+    } catch (e) { setUnsplitErr('Could not unsplit the transaction.'); }
+    setUnsplitBusy(false);
   }
 
   // ── Manual add (type a transaction in by hand, with optional split) ──
@@ -1300,6 +1334,10 @@ export default function BankingPage() {
                                 warn={!!t.category && !chart.some(a => (a.name || '').toLowerCase() === String(t.category).toLowerCase())} />
                               <button onClick={() => openSplit(t)} title="Split this charge across two or more categories (e.g. rental vs. property)"
                                 style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #2D4A35)', fontSize: 11, cursor: 'pointer', textDecoration: 'underline', whiteSpace: 'nowrap' }}>Split</button>
+                              {isSplit && (
+                                <button onClick={() => openUnsplit(t)} title="Put the pieces of this split back together as one line"
+                                  style={{ background: 'none', border: 'none', color: 'var(--brand-primary, #2D4A35)', fontSize: 11, cursor: 'pointer', textDecoration: 'underline', whiteSpace: 'nowrap' }}>Unsplit</button>
+                              )}
                               <button onClick={() => categorize(t.id, '', t)} title="Undo — send back to For review and remove it from the books"
                                 style={{ background: 'none', border: 'none', color: '#7A9A7A', fontSize: 11, cursor: 'pointer', textDecoration: 'underline' }}>Undo</button>
                             </div>
@@ -1316,6 +1354,10 @@ export default function BankingPage() {
                                 style={{ background: 'none', border: '1px solid #D4DDCC', borderRadius: 6, color: 'var(--brand-primary, #2D4A35)', fontSize: 11, padding: '6px 8px', cursor: 'pointer', whiteSpace: 'nowrap' }}>Match</button>
                               <button onClick={() => openSplit(t)} title="Split this charge across two or more categories (e.g. rental vs. property)"
                                 style={{ background: 'none', border: '1px solid #D4DDCC', borderRadius: 6, color: 'var(--brand-primary, #2D4A35)', fontSize: 11, padding: '6px 8px', cursor: 'pointer', whiteSpace: 'nowrap' }}>Split</button>
+                              {isSplit && (
+                                <button onClick={() => openUnsplit(t)} title="Put the pieces of this split back together as one line"
+                                  style={{ background: 'none', border: '1px solid #D4DDCC', borderRadius: 6, color: 'var(--brand-primary, #2D4A35)', fontSize: 11, padding: '6px 8px', cursor: 'pointer', whiteSpace: 'nowrap' }}>Unsplit</button>
+                              )}
                             </div>
                           )}
                         </td>
@@ -1508,6 +1550,85 @@ export default function BankingPage() {
               <button onClick={saveManualTxn} disabled={savingTxn}
                 style={{ padding: '10px 20px', borderRadius: 8, border: 'none', background: '#2D4A35', color: '#A8D4A8', cursor: savingTxn ? 'default' : 'pointer', fontSize: 14, fontWeight: 600 }}>
                 {savingTxn ? 'Adding…' : (txnForm.split ? 'Add split transaction' : 'Add transaction')}
+              </button>
+            </div>
+          </div>
+        </div>
+        );
+      })()}
+
+      {/* Unsplit: rejoin the pieces of a split into one line */}
+      {unsplitFor && (() => {
+        const info   = unsplitInfo;
+        const n      = info?.pieces?.length || 0;
+        const total  = Math.abs(Number(info?.total || 0));
+        const blocked = !!info && (info.reconciled || info.matched);
+        const close  = () => { if (!unsplitBusy) { setUnsplitFor(null); setUnsplitInfo(null); } };
+        return (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 115, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div style={{ background: '#fff', borderRadius: 14, padding: 26, width: 520, maxWidth: '95vw', maxHeight: '92vh', overflow: 'visible' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+              <h2 style={{ fontSize: 18, fontWeight: 600 }}>Unsplit transaction</h2>
+              <button onClick={close} aria-label="Close" style={{ background: 'none', border: 'none', fontSize: 22, cursor: 'pointer' }}>×</button>
+            </div>
+            <div style={{ fontSize: 13, color: '#333', marginBottom: 2 }}>{info?.description || String(unsplitFor.description || '').replace(/\s*\(split\)\s*$/i, '')}</div>
+            <div style={{ fontSize: 12, color: '#7A9A7A', marginBottom: 12 }}>{new Date(unsplitFor.date).toLocaleDateString('en-US')}</div>
+
+            {!info && !unsplitErr && <div style={{ padding: 20, textAlign: 'center', color: '#7A9A7A', fontSize: 13 }}>Looking up the pieces…</div>}
+
+            {info && (
+              <>
+                <p style={{ fontSize: 12.5, color: '#7A9A7A', lineHeight: 1.5, marginBottom: 14 }}>
+                  {n > 1
+                    ? <>These {n} lines will be put back together as <strong>one line of ${fmtMoney(total)}</strong>, the amount on the bank statement. The separate lines are removed.</>
+                    : <>Only one piece of this split is left, for <strong>${fmtMoney(total)}</strong>. The others may have been deleted. Unsplitting turns it back into an ordinary line for that amount.</>}
+                </p>
+                <div style={{ border: '1px solid #EBF2E8', borderRadius: 10, padding: '6px 14px', marginBottom: 14, background: '#FBFCFA' }}>
+                  {info.pieces.map(pc => (
+                    <div key={pc.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '7px 0', borderBottom: '1px solid #F0F4EE', fontSize: 13 }}>
+                      <span style={{ color: pc.category ? '#333' : '#A36A00' }}>{pc.category || 'No category yet'}</span>
+                      <span style={{ fontWeight: 600 }}>${fmtMoney(Math.abs(pc.amount))}</span>
+                    </div>
+                  ))}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 0 5px', fontSize: 13 }}>
+                    <span style={{ color: '#5E6B62' }}>One line of</span>
+                    <span style={{ fontWeight: 700, color: '#0F6E56' }}>${fmtMoney(total)}</span>
+                  </div>
+                </div>
+
+                {blocked ? (
+                  <div style={{ background: '#FDF3E6', border: '1px solid #EBD3B0', borderRadius: 8, padding: '10px 12px', fontSize: 12.5, color: '#6E3A05', lineHeight: 1.5, marginBottom: 14 }}>
+                    {info.reconciled
+                      ? 'These lines are part of a completed reconciliation and are locked. Undo that reconciliation first if you need to unsplit them.'
+                      : 'One piece of this split is matched to an invoice, bill or expense. Undo that match first, then unsplit.'}
+                  </div>
+                ) : (
+                  <div style={{ marginBottom: 16 }}>
+                    <label style={labelStyle}>CATEGORY FOR THE ONE LINE</label>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <div style={{ flex: 1, minWidth: 0, display: 'flex' }}>
+                        <CategoryPicker value={unsplitCat} options={sortedChart} onPick={(name) => setUnsplitCat(name)}
+                          onAddNew={(q) => openNewAcct(q, (name) => setUnsplitCat(name))} />
+                      </div>
+                      {unsplitCat && (
+                        <button type="button" onClick={() => setUnsplitCat('')} style={{ background: 'none', border: 'none', color: '#7A9A7A', fontSize: 12, cursor: 'pointer', textDecoration: 'underline', whiteSpace: 'nowrap' }}>Decide later</button>
+                      )}
+                    </div>
+                    <div style={{ fontSize: 11.5, color: '#7A9A7A', marginTop: 6, lineHeight: 1.5 }}>
+                      {unsplitCat ? 'The line is added to the books under this category.' : 'With no category, the line goes to For review and is not in the books until you add one.'}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {unsplitErr && <div style={{ background: '#FDECEA', border: '1px solid #F3C4BE', borderRadius: 8, padding: '10px 12px', fontSize: 12.5, color: '#A32D2D', marginBottom: 14 }}>{unsplitErr}</div>}
+
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <button onClick={close} disabled={unsplitBusy} style={{ padding: '10px 16px', borderRadius: 8, border: '1px solid #D4DDCC', background: '#fff', cursor: 'pointer', fontSize: 14 }}>Cancel</button>
+              <button onClick={saveUnsplit} disabled={unsplitBusy || !info || blocked}
+                style={{ padding: '10px 20px', borderRadius: 8, border: 'none', background: (info && !blocked) ? '#2D4A35' : '#9BB39B', color: '#fff', cursor: (unsplitBusy || !info || blocked) ? 'default' : 'pointer', fontSize: 14, fontWeight: 600 }}>
+                {unsplitBusy ? 'Unsplitting…' : 'Unsplit'}
               </button>
             </div>
           </div>
