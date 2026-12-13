@@ -1017,6 +1017,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 /* ── Print styles ─── */
 .print-only { display: none; }
+/* The Print button in the top right corner of a report; the report's name keeps clear of it. */
+.report-print-btn { position: absolute; top: 18px; right: 20px; }
+.report-sheet h2  { padding-right: 96px; }
 @media print {
   .topbar, .sidebar, .page-header .page-actions, .back-btn, .toast-container, .no-print { display: none !important; }
   /* On screen the app is one window-high box that scrolls inside itself. Left that
@@ -1033,7 +1036,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   /* A printed statement (Reports page): black on white, no card outline, full width. */
   .report-sheet { border: none !important; border-radius: 0 !important; padding: 0 !important; max-width: none !important; background: #fff !important; }
   .report-sheet, .report-sheet * { color: #000 !important; text-decoration: none !important; }
-  .report-sheet h2 { font-size: 15pt !important; margin-bottom: 2pt !important; }
+  .report-sheet h2 { font-size: 15pt !important; margin-bottom: 2pt !important; padding-right: 0 !important; }
   .report-sheet h2 + div { font-size: 10pt !important; color: #333 !important; padding-bottom: 8pt; margin-bottom: 6pt !important; border-bottom: 1.5pt solid #000; }
   .report-print-company { font-size: 12pt; font-weight: 600; letter-spacing: 0.02em; margin-bottom: 3pt; }
   .report-sheet { font-variant-numeric: tabular-nums; }

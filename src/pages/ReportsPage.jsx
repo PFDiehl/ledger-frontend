@@ -329,8 +329,10 @@ export default function ReportsPage() {
       {/* Page footer on a printout: company and report on the left, page numbers on the right. */}
       <style>{`@media print { @page { margin: 0.6in 0.65in 0.8in; @bottom-left { content: "${cssText(org?.name)}${org?.name ? ' · ' : ''}${cssText(printName)} · Printed ${printedOn}"; font: 8pt 'DM Sans', Arial, sans-serif; color: #555; } @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt 'DM Sans', Arial, sans-serif; color: #555; } } }`}</style>
 
+      {/* The report names and the pickers stay within the width of a statement (the
+          P&L's 640px), whatever the window size, so they are always in the same place. */}
       {/* Statement tabs */}
-      <div className="no-print" style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+      <div className="no-print" style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap', maxWidth: 640 }}>
         {TABS.map(t => (
           <button key={t} onClick={() => setTab(t)} style={{
             padding: '7px 16px', borderRadius: 20, border: '1px solid',
@@ -338,14 +340,10 @@ export default function ReportsPage() {
             color: tab === t ? '#A8D4A8' : '#7A9A7A', fontSize: 13, fontWeight: tab === t ? 500 : 400, cursor: 'pointer',
           }}>{t}</button>
         ))}
-        {/* Print sits at the end of the row of report names, next to the report it prints. */}
-        <button className="btn-secondary" onClick={printReport} disabled={!canPrint}
-          title="Print this report, or choose “Save as PDF” in the print window"
-          style={{ marginLeft: 10, opacity: canPrint ? 1 : 0.5, cursor: canPrint ? 'pointer' : 'default' }}>🖨 Print</button>
       </div>
 
       {/* Controls: period / dates + basis + compare */}
-      <div className="no-print" style={{ display: 'flex', gap: 8, marginBottom: 18, flexWrap: 'wrap', alignItems: 'center' }}>
+      <div className="no-print" style={{ display: 'flex', gap: 8, marginBottom: 18, flexWrap: 'wrap', alignItems: 'center', maxWidth: 640 }}>
         {['P&L', 'Cash Flow', 'General Ledger', 'Contractors (1099)'].includes(tab) && !jobScoped && (
           <select value={year} onChange={e => setYear(Number(e.target.value))} style={{
             padding: '6px 10px', borderRadius: 8, border: '1px solid #D4DDCC', background: '#fff',
@@ -431,7 +429,11 @@ export default function ReportsPage() {
           {tab === 'General Ledger' && !glAccountId ? 'Select an account above to view its ledger.' : 'No data for this period yet.'}
         </div>
       ) : (
-        <div className="card report-sheet" style={{ padding: 24, maxWidth: ['Aged A/R', 'Trial Balance', 'General Ledger', 'Contractors (1099)'].includes(tab) ? 920 : 640 }}>
+        <div className="card report-sheet" style={{ position: 'relative', padding: 24, maxWidth: ['Aged A/R', 'Trial Balance', 'General Ledger', 'Contractors (1099)'].includes(tab) ? 920 : 640 }}>
+          {/* Print lives in the report's own top right corner, level with its name, so it
+              is in the same place whatever the window width. It is left off the printout. */}
+          <button className="btn-secondary no-print report-print-btn" onClick={printReport}
+            title="Print this report, or choose “Save as PDF” in the print window">🖨 Print</button>
           <div className="print-only report-print-company">{org?.name || ''}</div>
 
           {tab === 'P&L' && data._jobPnl && (
