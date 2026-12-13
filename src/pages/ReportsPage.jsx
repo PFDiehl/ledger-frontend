@@ -325,14 +325,7 @@ export default function ReportsPage() {
 
   return (
     <div className="page">
-      <div className="page-header no-print">
-        <h1 className="page-title">Reports</h1>
-        <div className="page-actions">
-          <button className="btn-secondary" onClick={printReport} disabled={!canPrint}
-            title="Print this report, or choose “Save as PDF” in the print window"
-            style={{ opacity: canPrint ? 1 : 0.5, cursor: canPrint ? 'pointer' : 'default' }}>🖨 Print</button>
-        </div>
-      </div>
+      <div className="page-header no-print"><h1 className="page-title">Reports</h1></div>
       {/* Page footer on a printout: company and report on the left, page numbers on the right. */}
       <style>{`@media print { @page { margin: 0.6in 0.65in 0.8in; @bottom-left { content: "${cssText(org?.name)}${org?.name ? ' · ' : ''}${cssText(printName)} · Printed ${printedOn}"; font: 8pt 'DM Sans', Arial, sans-serif; color: #555; } @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt 'DM Sans', Arial, sans-serif; color: #555; } } }`}</style>
 
@@ -345,6 +338,10 @@ export default function ReportsPage() {
             color: tab === t ? '#A8D4A8' : '#7A9A7A', fontSize: 13, fontWeight: tab === t ? 500 : 400, cursor: 'pointer',
           }}>{t}</button>
         ))}
+        {/* Print sits at the end of the row of report names, next to the report it prints. */}
+        <button className="btn-secondary" onClick={printReport} disabled={!canPrint}
+          title="Print this report, or choose “Save as PDF” in the print window"
+          style={{ marginLeft: 10, opacity: canPrint ? 1 : 0.5, cursor: canPrint ? 'pointer' : 'default' }}>🖨 Print</button>
       </div>
 
       {/* Controls: period / dates + basis + compare */}
