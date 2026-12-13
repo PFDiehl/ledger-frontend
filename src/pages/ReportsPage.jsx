@@ -30,6 +30,14 @@ const fmt = n => (Number(n || 0) < 0 ? '-$' : '$') +
 
 // Never throw on a bad/missing date — return '' instead of crashing the page.
 const safeISO = v => { const d = new Date(v); return isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10); };
+// "Dec 31, 2026" for report headings and printouts. Report dates are calendar days,
+// so the date part is read as-is (no time-zone shift).
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const niceDate = v => { const s = safeISO(v); if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return `${MONTHS[m - 1]} ${d}, ${y}`; };
+// Text inside a CSS content:"…" string (the page footer on a printout).
+const cssText = s => String(s || '').replace(/[\\"]/g, ' ').replace(/[\r\n]+/g, ' ');
+// The name each statement carries on paper and in a saved PDF's file name.
+const PRINT_NAMES = { 'P&L': 'Profit and Loss', 'Aged A/R': 'Aged Accounts Receivable', 'Contractors (1099)': 'Contractors and 1099' };
 
 function computeRange(year, period) {
   if (period === 'full') return { from: `${year}-01-01`, to: `${year}-12-31` };
@@ -298,12 +306,38 @@ export default function ReportsPage() {
   // date-ranged statement, so the period/basis/compare controls don't apply.
   const jobScoped  = tab === 'P&L' && !!jobId;
 
+  // ── Printing ──
+  // The Print button prints only the statement: company name on top, no buttons or
+  // pickers, and as many pages as it needs. Saving as a PDF from the print window
+  // names the file after the browser tab's title, so the title is set to
+  // "Company - Report - date" while the print window is open and put back after.
+  const printName  = PRINT_NAMES[tab] || tab;
+  const printedOn  = niceDate(new Date(Date.now() - new Date().getTimezoneOffset() * 60000));
+  const canPrint   = !loading && !error && !!data;
+  function printReport() {
+    if (!canPrint) return;
+    const before = document.title;
+    document.title = [org?.name, printName, printedOn].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, ' ');
+    const restore = () => { document.title = before; window.removeEventListener('afterprint', restore); };
+    window.addEventListener('afterprint', restore);
+    try { window.print(); } catch { restore(); }
+  }
+
   return (
     <div className="page">
-      <div className="page-header"><h1 className="page-title">Reports</h1></div>
+      <div className="page-header no-print">
+        <h1 className="page-title">Reports</h1>
+        <div className="page-actions">
+          <button className="btn-secondary" onClick={printReport} disabled={!canPrint}
+            title="Print this report, or choose “Save as PDF” in the print window"
+            style={{ opacity: canPrint ? 1 : 0.5, cursor: canPrint ? 'pointer' : 'default' }}>🖨 Print</button>
+        </div>
+      </div>
+      {/* Page footer on a printout: company and report on the left, page numbers on the right. */}
+      <style>{`@media print { @page { margin: 0.6in 0.65in 0.8in; @bottom-left { content: "${cssText(org?.name)}${org?.name ? ' · ' : ''}${cssText(printName)} · Printed ${printedOn}"; font: 8pt 'DM Sans', Arial, sans-serif; color: #555; } @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt 'DM Sans', Arial, sans-serif; color: #555; } } }`}</style>
 
       {/* Statement tabs */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+      <div className="no-print" style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
         {TABS.map(t => (
           <button key={t} onClick={() => setTab(t)} style={{
             padding: '7px 16px', borderRadius: 20, border: '1px solid',
@@ -314,7 +348,7 @@ export default function ReportsPage() {
       </div>
 
       {/* Controls: period / dates + basis + compare */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 18, flexWrap: 'wrap', alignItems: 'center' }}>
+      <div className="no-print" style={{ display: 'flex', gap: 8, marginBottom: 18, flexWrap: 'wrap', alignItems: 'center' }}>
         {['P&L', 'Cash Flow', 'General Ledger', 'Contractors (1099)'].includes(tab) && !jobScoped && (
           <select value={year} onChange={e => setYear(Number(e.target.value))} style={{
             padding: '6px 10px', borderRadius: 8, border: '1px solid #D4DDCC', background: '#fff',
@@ -400,7 +434,8 @@ export default function ReportsPage() {
           {tab === 'General Ledger' && !glAccountId ? 'Select an account above to view its ledger.' : 'No data for this period yet.'}
         </div>
       ) : (
-        <div className="card" style={{ padding: 24, maxWidth: ['Aged A/R', 'Trial Balance', 'General Ledger', 'Contractors (1099)'].includes(tab) ? 920 : 640 }}>
+        <div className="card report-sheet" style={{ padding: 24, maxWidth: ['Aged A/R', 'Trial Balance', 'General Ledger', 'Contractors (1099)'].includes(tab) ? 920 : 640 }}>
+          <div className="print-only report-print-company">{org?.name || ''}</div>
 
           {tab === 'P&L' && data._jobPnl && (
             <>
@@ -429,7 +464,7 @@ export default function ReportsPage() {
             <>
               <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 4, color: GREEN }}>Profit &amp; Loss</h2>
               <div style={{ fontSize: 12, color: '#999', marginBottom: 12 }}>
-                {safeISO(data.from)} → {safeISO(data.to)} · {data.basis || basis} basis{scopeNote}
+                {niceDate(data.from)} to {niceDate(data.to)} · {data.basis || basis} basis{scopeNote}
               </div>
               {!plGroups && (
                 <>
@@ -452,7 +487,7 @@ export default function ReportsPage() {
                       {plGroups.rental.expenses.length > 0 && line('Total rental expenses', plGroups.rental.expenseTotal.a, { strong: true, color: RED })}
                       {plGroups.rental.hasIncome
                         ? line('Rental profit', plGroups.rental.profit.a, { strong: true, hl: true, color: plGroups.rental.profit.a >= 0 ? GREEN : RED })
-                        : <div style={{ fontSize: 12, color: '#7A9A7A', lineHeight: 1.5, padding: '10px 0 2px' }}>{rentalHint}</div>}
+                        : <div className="no-print" style={{ fontSize: 12, color: '#7A9A7A', lineHeight: 1.5, padding: '10px 0 2px' }}>{rentalHint}</div>}
                     </>
                   )}
                   {propertyShown && (
@@ -487,7 +522,7 @@ export default function ReportsPage() {
             <>
               <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 4, color: GREEN }}>Profit &amp; Loss</h2>
               <div style={{ fontSize: 12, color: '#999', marginBottom: 12 }}>
-                {safeISO(data.from)} → {safeISO(data.to)} vs {safeISO(data2._range?.from)} → {safeISO(data2._range?.to)} · {data.basis || basis} basis{scopeNote}
+                {niceDate(data.from)} to {niceDate(data.to)} vs {niceDate(data2._range?.from)} to {niceDate(data2._range?.to)} · {data.basis || basis} basis{scopeNote}
               </div>
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 540 }}>
@@ -517,7 +552,7 @@ export default function ReportsPage() {
                     {rentalShown && plGroups.rental.expenses.map(r => cmpRow(r.category, r.a, r.b, { indent: true, color: RED, kind: 'expense' }))}
                     {rentalShown && plGroups.rental.expenses.length > 0 && cmpRow('Total rental expenses', plGroups.rental.expenseTotal.a, plGroups.rental.expenseTotal.b, { strong: true, color: RED, kind: 'expense' })}
                     {rentalShown && plGroups.rental.hasIncome && cmpRow('Rental profit', plGroups.rental.profit.a, plGroups.rental.profit.b, { strong: true, color: plGroups.rental.profit.a >= 0 ? GREEN : RED, kind: 'revenue' })}
-                    {rentalShown && !plGroups.rental.hasIncome && <tr><td colSpan={4} style={{ padding: '8px 6px', fontSize: 12, color: '#7A9A7A', lineHeight: 1.5 }}>{rentalHint}</td></tr>}
+                    {rentalShown && !plGroups.rental.hasIncome && <tr className="no-print"><td colSpan={4} style={{ padding: '8px 6px', fontSize: 12, color: '#7A9A7A', lineHeight: 1.5 }}>{rentalHint}</td></tr>}
                     {propertyShown && cmpHead('Property')}
                     {propertyShown && plGroups.property.expenses.map(r => cmpRow(r.category, r.a, r.b, { indent: true, color: RED, kind: 'expense' }))}
                     {propertyShown && cmpRow('Total property expenses', plGroups.property.total.a, plGroups.property.total.b, { strong: true, color: RED, kind: 'expense' })}
@@ -542,7 +577,7 @@ export default function ReportsPage() {
           {tab === 'Balance Sheet' && data.assets && (
             <>
               <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 4, color: GREEN }}>Balance Sheet</h2>
-              <div style={{ fontSize: 12, color: '#999', marginBottom: 12 }}>As of {safeISO(data.asOf)} · from the general ledger</div>
+              <div style={{ fontSize: 12, color: '#999', marginBottom: 12 }}>As of {niceDate(data.asOf)} · from the general ledger</div>
               {sectionHead('Assets')}
               {(data.assets.lines || []).map(l => line(`${l.code} · ${l.name}`, l.amount, { indent: true, onClick: () => drillToCategory(l.name) }))}
               {(data.assets.lines || []).length === 0 && line('—', 0, { indent: true, color: '#999' })}
@@ -569,7 +604,7 @@ export default function ReportsPage() {
           {tab === 'Cash Flow' && data.detail && (
             <>
               <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 4, color: GREEN }}>Cash Flow</h2>
-              <div style={{ fontSize: 12, color: '#999', marginBottom: 12 }}>{safeISO(data.from)} → {safeISO(data.to)}</div>
+              <div style={{ fontSize: 12, color: '#999', marginBottom: 12 }}>{niceDate(data.from)} to {niceDate(data.to)}</div>
               {sectionHead('Cash in')}
               {line('Collected from invoices', data.detail.collectedFromInvoices, { indent: true, color: GREEN })}
               {line('Total cash in', data.cashIn, { strong: true, color: GREEN })}
@@ -587,7 +622,7 @@ export default function ReportsPage() {
           {tab === 'Aged A/R' && data.totals && (
             <>
               <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 4, color: GREEN }}>Aged Accounts Receivable</h2>
-              <div style={{ fontSize: 12, color: '#999', marginBottom: 14 }}>As of {safeISO(data.asOf)}</div>
+              <div style={{ fontSize: 12, color: '#999', marginBottom: 14 }}>As of {niceDate(data.asOf)}</div>
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, minWidth: 640 }}>
                   <thead>
@@ -636,7 +671,7 @@ export default function ReportsPage() {
           {tab === 'Trial Balance' && data.rows && (
             <>
               <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 4, color: GREEN }}>Trial Balance</h2>
-              <div style={{ fontSize: 12, color: '#999', marginBottom: 14 }}>As of {safeISO(data.asOf)}</div>
+              <div style={{ fontSize: 12, color: '#999', marginBottom: 14 }}>As of {niceDate(data.asOf)}</div>
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, minWidth: 520 }}>
                   <thead>
@@ -677,7 +712,7 @@ export default function ReportsPage() {
             <>
               <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 4, color: GREEN }}>General Ledger</h2>
               <div style={{ fontSize: 12, color: '#999', marginBottom: 12 }}>
-                {data.account?.code} {data.account?.name} · {safeISO(data.from)} → {safeISO(data.to)}{scopeNote}
+                {data.account?.code} {data.account?.name} · {niceDate(data.from)} to {niceDate(data.to)}{scopeNote}
               </div>
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, minWidth: 620 }}>
@@ -734,7 +769,7 @@ export default function ReportsPage() {
             <>
               <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 4, color: GREEN }}>Contractors &amp; 1099</h2>
               <div style={{ fontSize: 12, color: '#999', marginBottom: 10 }}>Year {year} · money paid out, grouped by payee</div>
-              <div style={{ fontSize: 12.5, color: '#5E6B62', background: '#F6F9F4', border: '1px solid #E6EFE8', borderRadius: 8, padding: '10px 12px', marginBottom: 14, lineHeight: 1.5 }}>
+              <div className="no-print" style={{ fontSize: 12.5, color: '#5E6B62', background: '#F6F9F4', border: '1px solid #E6EFE8', borderRadius: 8, padding: '10px 12px', marginBottom: 14, lineHeight: 1.5 }}>
                 Tick <strong>1099?</strong> for each payee you actually pay for <strong>services</strong> (a person or business — not a store, utility, or subscription). MTL remembers your picks. Anyone ticked and paid <strong>${threshold}+</strong> this year is flagged as needing a <strong>1099-NEC</strong>; tick <strong>W-9?</strong> once you have their signed W-9 on file so you can see who's still outstanding. Hit <strong>Download 1099 worksheet</strong> to export your contractors for filing season. A ⚠ payroll flag warns if someone was paid like an employee (same amount, over and over). A guide to review, not tax advice.
               </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap', marginBottom: 10 }}>
@@ -746,7 +781,7 @@ export default function ReportsPage() {
                   {markedCount > 0 && <span style={{ color: '#7A9A7A' }}>{markedCount} marked as 1099</span>}
                 </div>
                 {markedCount > 0 && (
-                  <button onClick={exportContractorsCSV} title="Download a year-end 1099 worksheet (CSV) of your marked contractors"
+                  <button className="no-print" onClick={exportContractorsCSV} title="Download a year-end 1099 worksheet (CSV) of your marked contractors"
                     style={{ padding: '6px 13px', borderRadius: 8, border: `1px solid ${GREEN}`, background: '#fff', color: GREEN, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}>
                     ⬇ Download 1099 worksheet (CSV)
                   </button>
@@ -802,7 +837,7 @@ export default function ReportsPage() {
         </div>
       )}
 
-      <div style={{ fontSize: 11.5, color: '#aaa', marginTop: 16, maxWidth: 640, lineHeight: 1.6 }}>
+      <div className="no-print" style={{ fontSize: 11.5, color: '#aaa', marginTop: 16, maxWidth: 640, lineHeight: 1.6 }}>
         The P&amp;L (accrual), Balance Sheet, Trial Balance, and General Ledger are computed directly from your
         general ledger — real double-entry statements. Cash Flow and cash-basis figures are practical estimates
         that approximate payment timing until per-payment dates are tracked.
